@@ -1,6 +1,6 @@
 // Echte sets, steen voor steen nagebouwd in LDraw-formaat (Official Model Repository, CC BY).
 import * as THREE from 'three';
-import { PH } from './vormen.js?v=2';
+import { PH } from './vormen.js?v=3';
 
 const bundels = new Map(), F = [1, -1, -1]; // LDraw heeft y naar beneden; 20 eenheden = 1 nop
 async function pakUit(b64) {
@@ -29,15 +29,15 @@ function vorm([, nv, groepen], d, o) {
   const bb = new THREE.Box3().setFromArray(p); return { delen, bb };
 }
 
-export async function laadEcht(num, bundel, W) {
-  if (!bundels.has(bundel)) {
-    const r = await fetch(`data/echt/${String(bundel).padStart(2, '0')}.json`); if (!r.ok) throw new Error('bundel ' + bundel); const j = await r.json(), d = await pakUit(j.blok), kop = new Map(); let o = 0;
-    for (const v of j.vormen) { kop.set(v[0], [v, o]); o += v[1] * 3 + v[2].reduce((s, g) => s + g[1], 0) * 3; }
-    if (bundels.size > 2) bundels.delete(bundels.keys().next().value); bundels.set(bundel, { kop, d, sets: j.sets });
-  }
-  const { kop, d, sets } = bundels.get(bundel), uit = [], hoek = new THREE.Vector3(); W.echt ??= new Map();
-  for (const [v, k, tx, ty, tz, ...m] of sets[num]) {
-    if (!W.echt.has(v)) { const [h, o] = kop.get(v); W.echt.set(v, vorm(h, d, o)); }
+const haal = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); };
+async function bundel(j) { const d = await pakUit(j.blok), kop = new Map(); let o = 0; for (const v of j.vormen) { kop.set(v[0], [v, o]); o += v[1] * 3 + v[2].reduce((s, g) => s + g[1], 0) * 3; } return { kop, d }; }
+const BLOK = 48; // zoveel vormen per gedeeld bestand, zie tools/build_echt.py
+export async function laadEcht(num, W) {
+  const j = await haal(`data/echt/${num}.json`), eigen = await bundel(j), uit = [], hoek = new THREE.Vector3(); W.echt ??= new Map();
+  const nodig = [...new Set(j.set.filter(s => s[0] >= 0).map(s => Math.floor(s[0] / BLOK)))]; let i = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (i < nodig.length) { const n = nodig[i++]; if (!bundels.has(n)) bundels.set(n, haal(`data/vorm/${n}.json`).then(bundel).catch(e => { bundels.delete(n); throw e; })); bundels.set(n, await bundels.get(n)); } }));
+  for (const [v0, k, tx, ty, tz, ...m] of j.set) {
+    const v = v0 < 0 ? num + ':' + -v0 : v0; if (!W.echt.has(v)) { const { kop, d } = v0 < 0 ? eigen : bundels.get(Math.floor(v0 / BLOK)), [h, o] = kop.get(v0); W.echt.set(v, vorm(h, d, o)); }
     const M = new THREE.Matrix4().set(...[0, 1, 2].flatMap(i => [...[0, 1, 2].map(j => m[i * 3 + j] * F[i] * F[j]), [tx, ty, tz][i] * F[i] / 20]), 0, 0, 0, 1), { bb } = W.echt.get(v), b = new THREE.Box3();
     for (let i = 0; i < 8; i++) b.expandByPoint(hoek.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(M)); uit.push({ v, k, M, b });
   }
@@ -45,3 +45,6 @@ export async function laadEcht(num, bundel, W) {
   return uit.map(({ v, k, M, b }) => { M.elements[12] += dx; M.elements[13] += dy; M.elements[14] += dz; return { v: ['ld', b.max.x - b.min.x, b.max.z - b.min.z, (b.max.y - b.min.y) / PH, v], k, r: 0, x: b.min.x + dx, y: (b.min.y + dy) / PH, z: b.min.z + dz, m: M, echt: true }; })
     .sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.z - b.z || a.x - b.x);
 }
+
+// Ruimt de eigen vormen van een set op die je niet meer gebruikt.
+export function vergeet(num, W) { for (const [k, v] of W.echt) if (typeof k === 'string' && k.startsWith(num + ':')) { v.delen.forEach(d => d[1].dispose()); W.echt.delete(k); } }

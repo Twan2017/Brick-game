@@ -1,6 +1,6 @@
 // De speelkamer: houten bureau, muur, raam, kast en spulletjes. Plus de doos en de zakjes.
 import * as THREE from 'three';
-import { HALF } from './wereld.js?v=2';
+import { HALF } from './wereld.js?v=3';
 
 export const KAMERS = [
   { naam: 'Mint', prijs: 0, muur: '#3fc1ad', baan: '#4fcfbb', hout: ['#e9a95c', '#dd9849', '#c98338'] },
@@ -83,8 +83,8 @@ export function doos3d(foto, naam, onder, kleur, donker, klaar, echteFoto) {
     x.fillStyle = '#fff'; x.textBaseline = 'middle'; let s = 54; do { x.font = `${s}px "Lilita One",sans-serif`; s -= 2; } while (x.measureText(naam).width > 590 && s > 18); x.fillText(naam, 24, 48);
     x.fillStyle = '#ffc928'; x.beginPath(); x.roundRect(20, 376, 170, 82, 18); x.fill(); x.fillStyle = '#3a2410'; x.font = '34px "Lilita One",sans-serif'; x.fillText(onder[0], 36, 402); x.font = '26px "Lilita One",sans-serif'; x.fillText(onder[1], 36, 436); t.needsUpdate = true;
   };
-  teken(); const im = new Image(); im.onload = () => { teken(im); klaar?.(); }; im.src = foto;
-  if (echteFoto) { const e = new Image(); e.crossOrigin = 'anonymous'; e.echt = true; e.onload = () => { im.onload = null; teken(e); klaar?.(); }; e.src = echteFoto; }
+  teken(); const im = new Image(); im.onload = () => { teken(im); klaar?.(); }; if (!echteFoto) im.src = foto();
+  if (echteFoto) { const e = new Image(); e.crossOrigin = 'anonymous'; e.echt = true; e.onload = () => { teken(e); klaar?.(); }; e.onerror = () => { im.src = foto(); }; e.src = echteFoto; }
   const z = mat(donker, 0.45), m = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 4.4), [z, z, mat(kleur, 0.45), z, new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }), z]); m.castShadow = m.receiveShadow = true; return m;
 }
 

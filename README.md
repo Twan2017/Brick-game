@@ -2,8 +2,8 @@
 
 Een bouwspel in je browser met ruim 29.000 LEGO-sets. Alles wat je van een set ziet, is echt: de foto, het nummer, het aantal stenen en de onderdelen.
 
-- **3D-sets:** 86 sets bouw je steen voor steen in 3D, zoals de Millennium Falcon, Tower Bridge, de VW-bus en WALL·E.
-- **Fotosets:** bij de andere sets zoek je de echte onderdelen uit de doos op. Elke steen onthult een stukje van de echte foto.
+- **Echt bouwen:** 1.430 sets bouw je steen voor steen in 3D, zoals de Titanic, de Millennium Falcon, het Colosseum en de BOOST-robot.
+- **Fotopuzzels:** van ruim 18.800 andere sets bestaat geen vrij 3D-model. Daar zoek je de echte onderdelen op en onthult elke steen een stukje van de foto.
 - **Munten en levels:** elke steen levert munten op, waarmee je in de winkel spulletjes, kamers, bouwplateaus, klikgeluiden en magneten koopt. Er zijn geen advertenties en je betaalt nooit met echt geld.
 - **Mijn verzameling:** alles wat je afbouwt, wordt hier bewaard.
 - **Zelf bouwen:** bouw wat je wilt met de stenen uit een set, of met alle stenen zonder limiet.
@@ -39,11 +39,11 @@ Open daarna http://localhost:8000. Dubbelklikken op `index.html` werkt niet, omd
 
 ## Code aanpassen
 
-Verhoog na een wijziging het versienummer `?v=2` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
+Verhoog na een wijziging het versienummer `?v=3` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
 
 ## Bronnen
 
-- Echte 3D-sets: [LDraw Parts Library en Official Model Repository](https://library.ldraw.org/omr), CC BY 2.0, via [ldraw-parts-library](https://github.com/gkjohnson/ldraw-parts-library). De makers staan per set in `data/echt/index.json` en in het spel achter het tandwiel. De modellen zijn omgezet en vereenvoudigd met `tools/build_echt.py`.
+- 3D-modellen en onderdelen: [LDraw Official Model Repository](https://library.ldraw.org/omr) en LDraw Parts Library, CC BY 2.0 en 4.0 (zie `licenties/`). De makers staan per set in `data/echt/index.json` en in het spel achter het tandwiel. De modellen zijn omgezet en vereenvoudigd met `tools/build_echt.py`.
 - Foto's van sets en onderdelen: Rebrickable
 - Setgegevens: [Rebrickable](https://rebrickable.com/downloads/), via [rb.db](https://github.com/ojuuji/rb.db)
 - Lettertypen: Lilita One en Fredoka (SIL Open Font License)
