@@ -37,6 +37,10 @@ Open daarna http://localhost:8000. Dubbelklikken op `index.html` werkt niet, omd
 - **Zakjes:** het spel toont alleen aantallen die in een recensie staan (`js/zakjes.js`, nu 24 sets). Bij andere sets staat dat het niet bekend is.
 - **3D-modellen:** sommige modellen missen een paar stenen. Het spel zet dat erbij.
 
+## Code aanpassen
+
+Verhoog na een wijziging het versienummer `?v=2` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
+
 ## Bronnen
 
 - Echte 3D-sets: [LDraw Parts Library en Official Model Repository](https://library.ldraw.org/omr), CC BY 2.0, via [ldraw-parts-library](https://github.com/gkjohnson/ldraw-parts-library). De makers staan per set in `data/echt/index.json` en in het spel achter het tandwiel. De modellen zijn omgezet en vereenvoudigd met `tools/build_echt.py`.

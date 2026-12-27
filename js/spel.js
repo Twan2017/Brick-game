@@ -1,11 +1,11 @@
 // Brick-game: schermen, spelverloop, munten en opslaan.
-import { Wereld, POP } from './wereld.js';
-import { naam, GROEPEN } from './vormen.js';
-import { Bord } from './bord.js';
-import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js';
-import { laadEcht } from './echt.js';
-import { zakjes } from './zakjes.js';
-import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js';
+import { Wereld, POP } from './wereld.js?v=2';
+import { naam, GROEPEN } from './vormen.js?v=2';
+import { Bord } from './bord.js?v=2';
+import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=2';
+import { laadEcht } from './echt.js?v=2';
+import { zakjes } from './zakjes.js?v=2';
+import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=2';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

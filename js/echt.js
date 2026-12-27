@@ -1,6 +1,6 @@
 // Echte sets, steen voor steen nagebouwd in LDraw-formaat (Official Model Repository, CC BY).
 import * as THREE from 'three';
-import { PH } from './vormen.js';
+import { PH } from './vormen.js?v=2';
 
 const bundels = new Map(), F = [1, -1, -1]; // LDraw heeft y naar beneden; 20 eenheden = 1 nop
 async function pakUit(b64) {
