@@ -49,8 +49,8 @@ export class Wereld {
   kijk(cx, cy, cz, r, rand = this.rand || { l: 0, r: 0, t: 0, b: 0 }, hoek = [0.42, 0.42]) {
     this.rand = rand; const { w, h } = this, vw = w - rand.l - rand.r, vh = h - rand.t - rand.b;
     this.cam.setViewOffset(w, h, (rand.r - rand.l) / 2, (rand.b - rand.t) / 2, w, h);
-    const a = Math.min(72 * (this.f || 1), r / (Math.tan(this.cam.fov * Math.PI / 360) * Math.min(vw, vh) / h));
-    this.ctl.target.set(cx, cy, cz); this.cam.position.set(cx + Math.sin(hoek[0]) * Math.cos(hoek[1]) * a, cy + Math.sin(hoek[1]) * a, cz + Math.cos(hoek[0]) * Math.cos(hoek[1]) * a); this.ctl.update(); this.vuil = true;
+    const a = Math.min(Math.max(72 * (this.f || 1), r * 4.4), r / (Math.tan(this.cam.fov * Math.PI / 360) * Math.min(vw, vh) / h));
+    this.ctl.maxDistance = Math.max(75 * (this.f || 1), a * 1.05); this.ctl.target.set(cx, cy, cz); this.cam.position.set(cx + Math.sin(hoek[0]) * Math.cos(hoek[1]) * a, cy + Math.sin(hoek[1]) * a, cz + Math.cos(hoek[0]) * Math.cos(hoek[1]) * a); this.ctl.update(); this.vuil = true;
   }
   omvang(l = [...this.stenen.values()]) {
     if (!l.length) return null; let x = 0, y = 0;

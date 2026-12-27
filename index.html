@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Bouwdoos</title>
-<meta name="claude:search" content="Bouwdoos is een 3D-bouwspel in de stijl van mobiele bouwspellen. In een speelkamer met houten bureau kies je een doos uit ruim 29.000 LEGO-sets, scheur je zakjes open en tik je steeds het juiste steentje aan. Je verdient munten, stijgt in level, verzamelt bouwwerken en richt je kamer in. Vrij bouwen kan ook.">
+<title>Brick-game</title>
+<meta name="claude:search" content="Brick-game is een bouwspel met ruim 29.000 LEGO-sets, met de echte setfoto's, onderdelenlijsten en aantallen. Sets met een 3D-model bouw je steen voor steen in 3D; bij andere sets onthult elke steen een stukje van de foto. Je verdient munten, stijgt in level, verzamelt bouwwerken en richt je kamer in. Vrij bouwen kan ook.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3fc1ad">
@@ -16,6 +16,8 @@
 <body class="laadt">
 <canvas id="doek" aria-label="3D-speelkamer"></canvas>
 
+<div id="fotobord" hidden><canvas></canvas><i hidden></i><p hidden></p></div>
+
 <header class="hud" id="hud">
   <button class="rond" id="links" aria-label="Terug"></button>
   <div class="level" id="level"><b></b><span><i></i></span></div>
@@ -25,28 +27,28 @@
 </header>
 
 <main class="scherm" id="s-thuis">
-  <div class="bord"><span class="rang" id="rang"></span><h1 id="naam">Bouwdoos</h1><p id="info"></p></div>
+  <div class="bord"><span class="rang" id="rang"></span><h1 id="naam">Brick-game</h1><p id="info"></p></div>
   <button class="pijl l" id="vorige" aria-label="Vorige set"></button><button class="pijl r" id="volgende" aria-label="Volgende set"></button>
   <div id="echtkaart" hidden></div>
   <div class="onder">
-    <div class="acties"><button class="knop blauw klein" id="ander">Ander model</button><button class="knop groen" id="start">Bouwen!</button><button class="knop blauw klein" id="zelf">Zelf bouwen</button></div>
+    <div class="acties"><button class="knop groen" id="start">Bouwen!</button><button class="knop blauw klein" id="zelf">Zelf bouwen</button></div>
   </div>
 </main>
 
 <section class="scherm vol" id="s-kast" hidden>
   <div class="zoek"><input id="q" type="search" placeholder="Zoek een set" aria-label="Zoek op naam of nummer" autocomplete="off"><select id="thema" aria-label="Thema"><option value="">Alle thema's</option></select><select id="jaar" aria-label="Jaar"><option value="">Alle jaren</option></select><select id="orde" aria-label="Volgorde"><option value="mix">Door elkaar</option><option value="nieuw">Nieuwste</option><option value="oud">Oudste</option><option value="groot">Grootste</option><option value="klein">Kleinste</option><option value="naam">Op naam</option></select></div>
-  <p class="tel"><span id="aantal"></span><label><input type="checkbox" id="ook"> Ook zonder stenenlijst</label></p>
+  <p class="tel"><span id="aantal"></span><label><input type="checkbox" id="ook"> Ook als het aantal stenen niet bekend is</label></p>
   <div class="rek" id="rek"></div>
-  <p class="voet">Setgegevens: <a href="https://rebrickable.com/downloads/">Rebrickable</a>, via <a href="https://github.com/ojuuji/rb.db">rb.db</a>. LEGO® is een merk van de LEGO Groep, die dit spel niet sponsort, goedkeurt of ondersteunt. Foto’s van sets: Rebrickable. Sets met ‘Echt 3D’ komen uit de <a href="https://library.ldraw.org/omr">LDraw Official Model Repository</a> (CC BY, met dank aan de makers). De andere bouwwerken zijn eigen ontwerpen.</p>
+  <p class="voet">Setgegevens: <a href="https://rebrickable.com/downloads/">Rebrickable</a>, via <a href="https://github.com/ojuuji/rb.db">rb.db</a>. LEGO® is een merk van de LEGO Groep, die dit spel niet sponsort, goedkeurt of ondersteunt. Foto’s van sets en onderdelen: Rebrickable. Sets met ‘3D-model’ komen uit de <a href="https://library.ldraw.org/omr">LDraw Official Model Repository</a> (CC BY, met dank aan de makers).</p>
 </section>
-<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste doos af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div></section>
+<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste set af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div></section>
 <section class="scherm vol" id="s-kamer" hidden><h2>Winkel</h2><p>Munten verdien je met bouwen. Je betaalt hier nooit met echt geld.</p><div id="winkel"></div></section>
 
 <nav class="tabs" id="tabs"><button data-s="verz"><i></i>Verzameling</button><button data-s="thuis" class="aan"><i></i>Bouwen</button><button data-s="kast"><i></i>Alle sets</button><button data-s="kamer"><i></i>Winkel</button></nav>
 
 <section class="scherm" id="s-bouw" hidden>
   <button class="plan" id="plan" aria-label="Bekijk het voorbeeld"><img id="planfoto" alt=""><b id="plantel"></b></button>
-  <div class="zoekt" id="zoekt"><span>Zoek</span><img id="zoekfoto" alt=""><b id="zoektel"></b></div>
+  <div class="zoekt" id="zoekt"><span>Zoek</span><img id="zoekfoto" alt=""><b id="zoektel"></b><small id="zoeknaam"></small></div>
   <button class="knop groen groot" id="open"></button>
   <div class="lade" id="lade"><b id="zaktel"></b><div class="meter"><i id="meter"></i></div><div class="stukjes" id="stukjes"></div><div class="hulp"><button class="hulpknop" id="tip"><i></i>Tip</button><button class="hulpknop" id="magneet"><i></i><span></span></button><button class="hulpknop" id="undo"><i></i>Terug</button><button class="hulpknop" id="auto"><i></i>Snel</button></div></div>
 </section>
@@ -59,7 +61,7 @@
 <div id="eind" hidden><div class="lint">Gelukt!</div><img id="eindfoto" alt=""><h2 id="eindnaam"></h2><p id="eindtekst"></p><div class="beloning" id="beloning"></div><div><button class="knop groen" data-e="volgende">Volgende doos</button><button class="knop blauw klein" data-e="kijk">Bekijken</button></div></div>
 <div id="melding" role="status" hidden></div>
 <dialog id="venster"></dialog>
-<div id="laden"><h1>Bouwdoos</h1><div class="meter"><i></i></div><p>Dozen klaarzetten…</p></div>
+<div id="laden"><h1>Brick-game</h1><div class="meter"><i></i></div><p>Dozen klaarzetten…</p></div>
 <script type="module" src="js/spel.js"></script>
 </body>
 </html>

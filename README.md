@@ -1,13 +1,12 @@
-# Bouwdoos
+# Brick-game
 
-Een 3D-bouwspel met steentjes in je browser. Zoek een van de ruim 29.000 LEGO-sets op en ga bouwen.
+Een bouwspel in je browser met ruim 29.000 LEGO-sets. Alles wat je van een set ziet, is echt: de foto, het nummer, het aantal stenen en de onderdelen.
 
-- **Echte sets:** 86 sets zijn steen voor steen nagebouwd, zoals de Millennium Falcon, Tower Bridge, de VW-bus en WALL·E.
-- **Bouwen:** kies een doos, scheur een zakje open en zoek steeds het juiste steentje in de bak. Er zijn 67 eigen bouwwerken, zoals een oceaanstomer, piratenschip, Eiffeltoren, stadion, motor en draak. Het spel kiest het bouwwerk op naam en thema van de set (de regels staan in `js/modellen2.js`), in de kleuren van de set. Elk bouwwerk heeft precies zoveel stenen als de echte set (volgens Rebrickable, zonder reservestenen); bij **Ander model** kun je een korte versie kiezen.
+- **3D-sets:** 86 sets bouw je steen voor steen in 3D, zoals de Millennium Falcon, Tower Bridge, de VW-bus en WALL·E.
+- **Fotosets:** bij de andere sets zoek je de echte onderdelen uit de doos op. Elke steen onthult een stukje van de echte foto.
 - **Munten en levels:** elke steen levert munten op, waarmee je in de winkel spulletjes, kamers, bouwplateaus, klikgeluiden en magneten koopt. Er zijn geen advertenties en je betaalt nooit met echt geld.
 - **Mijn verzameling:** alles wat je afbouwt, wordt hier bewaard.
-- **Zelf bouwen:** bouw wat je wilt met de stenen uit de set.
-- **Alle stenen:** alle vormen in 25 kleuren, zonder limiet.
+- **Zelf bouwen:** bouw wat je wilt met de stenen uit een set, of met alle stenen zonder limiet.
 
 Je bouwwerken worden in je eigen browser bewaard. Via het tandwiel kun je een deelcode kopiëren of laden.
 
@@ -31,18 +30,17 @@ Open daarna http://localhost:8000. Dubbelklikken op `index.html` werkt niet, omd
 
 `.github/workflows/sets-bijwerken.yml` haalt elke maand de nieuwste sets op. Je kunt dit ook zelf starten via **Actions > Sets bijwerken > Run workflow**.
 
-De map `.github` is op sommige computers verborgen. Staat hij na het uploaden niet in je repository, maak het bestand dan aan via **Add file > Create new file**.
-
 ## Goed om te weten
 
-- Alleen van de 86 sets met het label **Echt 3D** is een open 3D-model gebruikt. De andere sets krijgen een eigen ontwerp dat bij de naam past, met het echte aantal stenen en de kleuren van de set.
-- Van ruim 70 sets is het echte aantal genummerde zakjes bekend (`js/zakjes.js`). Bij de andere is het een schatting; daar staat ± voor.
-- Van ongeveer 8.700 sets staat er geen aantal stenen in de database. Die bouw je in de korte versie.
+- **Stenen:** aantallen en onderdelenlijsten komen van Rebrickable, zonder reservestenen. Bij enkele sets gebruikt het spel het aantal dat LEGO noemt (`OFFICIEEL` in `js/spel.js`). Bij ruim 360 sets wijkt de onderdelenlijst iets af van het aantal.
+- **Onbekend aantal:** van ongeveer 8.700 sets is het aantal stenen niet bekend. Die kun je bekijken, maar niet bouwen.
+- **Zakjes:** het spel toont alleen aantallen die in een recensie staan (`js/zakjes.js`, nu 24 sets). Bij andere sets staat dat het niet bekend is.
+- **3D-modellen:** sommige modellen missen een paar stenen. Het spel zet dat erbij.
 
 ## Bronnen
 
 - Echte 3D-sets: [LDraw Parts Library en Official Model Repository](https://library.ldraw.org/omr), CC BY 2.0, via [ldraw-parts-library](https://github.com/gkjohnson/ldraw-parts-library). De makers staan per set in `data/echt/index.json` en in het spel achter het tandwiel. De modellen zijn omgezet en vereenvoudigd met `tools/build_echt.py`.
-- Setfoto's: Rebrickable
+- Foto's van sets en onderdelen: Rebrickable
 - Setgegevens: [Rebrickable](https://rebrickable.com/downloads/), via [rb.db](https://github.com/ojuuji/rb.db)
 - Lettertypen: Lilita One en Fredoka (SIL Open Font License)
 - 3D: [three.js](https://threejs.org) (MIT-licentie, zie `vendor/three-LICENSE.txt`)
