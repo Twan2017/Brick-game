@@ -60,6 +60,8 @@ const fotoUrl = (set, m = 500) => (set?.[9] ? `https://cdn.rebrickable.com/media
 const fotoTag = set => (set[9] && (fotoGoed || fotoMis < 4) ? `<img class="echtfoto" alt="" loading="lazy" src="${fotoUrl(set, 250)}">` : '');
 document.addEventListener('load', e => { if (e.target.classList?.contains('echtfoto')) { fotoGoed = true; e.target.classList.add('er'); } }, true);
 document.addEventListener('error', e => { if (e.target.classList?.contains('echtfoto')) { fotoMis++; e.target.remove(); } }, true);
+// Aantallen die op de doos staan, waar de database van Rebrickable iets anders telt.
+const OFFICIEEL = { '10294-1': 9090 };
 let echtIx = {}, echtFotos = {}; const echtKlaar = new Map();
 const stukFoto = b => { const k = lid(b.v, b.k); if (!stukFotos.has(k)) stukFotos.set(k, W.foto([{ v: b.v, k: b.k, r: 0, x: 0, y: 0, z: 0, m: b.m && b.m.clone().setPosition(0, 0, 0) }], 200, 170)); return stukFotos.get(k); };
 function maakFotos() {
@@ -400,6 +402,7 @@ addEventListener('resize', () => { if (W && (st || nu)) scherm === 'thuis' ? naa
 try {
   const balk = $('laden').querySelector('i'); balk.style.width = '25%';
   [meta, sets, echtIx, echtFotos] = await Promise.all([haalOp('data/meta.json'), haalOp('data/sets.json'), haalOp('data/echt/index.json').catch(() => ({})), haalOp('data/echt/fotos.json').catch(() => ({})), document.fonts?.load('40px "Lilita One"').catch(() => {})]); balk.style.width = '75%';
+  for (const s of sets) if (s[0] in OFFICIEEL) s[5] = OFFICIEEL[s[0]];
   op = new Map(sets.map(s => [s[0], s]));
   for (const s of sets) { let h = 7; for (const c of s[0]) h = (h * 33 + c.charCodeAt(0)) >>> 0; s.mix = (Math.imul(h, 2654435761) >>> 0) / 4294967296 + (s[6] < 60 ? 1 : 0); s.zoek = `${s[0]} ${s[1]} ${meta.themas[s[3]]} ${s[4]}`.toLowerCase(); }
   const th = new Map(), dec = new Set(); for (const s of sets) { th.set(s[3], (th.get(s[3]) || 0) + 1); dec.add(Math.floor(s[2] / 10) * 10); }
