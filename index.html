@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#3fc1ad">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icoon.png"><link rel="apple-touch-icon" href="icoon.png">
-<link rel="stylesheet" href="stijl.css?v=3">
+<link rel="stylesheet" href="stijl.css?v=4">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","orbit":"./vendor/OrbitControls.js"}}</script>
 </head>
 <body class="laadt">
@@ -36,13 +36,13 @@
 </main>
 
 <section class="scherm vol" id="s-kast" hidden>
-  <div class="soorten" id="soorten"><button data-k="echt" class="aan">Echt bouwen <b></b></button><button data-k="foto">Fotopuzzels <b></b></button></div>
+  <div class="soorten" id="soorten"><button data-k="echt" class="aan">Echt bouwen <b></b></button><button data-k="na">Nagemaakt <b></b></button><button data-k="foto">Fotopuzzels <b></b></button></div>
   <div class="zoek"><input id="q" type="search" placeholder="Zoek een set" aria-label="Zoek op naam of nummer" autocomplete="off"><select id="thema" aria-label="Thema"><option value="">Alle thema's</option></select><select id="jaar" aria-label="Jaar"><option value="">Alle jaren</option></select><select id="orde" aria-label="Volgorde"><option value="mix">Door elkaar</option><option value="nieuw">Nieuwste</option><option value="oud">Oudste</option><option value="groot">Grootste</option><option value="klein">Kleinste</option><option value="naam">Op naam</option></select></div>
   <p class="tel"><span id="aantal"></span><button class="knop blauw klein" id="ander" hidden></button><label><input type="checkbox" id="ook"> Ook als het aantal stenen niet bekend is</label></p>
   <div class="rek" id="rek"></div>
-  <p class="voet">Setgegevens: <a href="https://rebrickable.com/downloads/">Rebrickable</a>, via <a href="https://github.com/ojuuji/rb.db">rb.db</a>. LEGO® is een merk van de LEGO Groep, die dit spel niet sponsort, goedkeurt of ondersteunt. Foto’s van sets en onderdelen: Rebrickable. De 3D-modellen komen uit de <a href="https://library.ldraw.org/omr">LDraw Official Model Repository</a> (CC BY, met dank aan de makers).</p>
+  <p class="voet">Setgegevens: <a href="https://rebrickable.com/downloads/">Rebrickable</a>, via <a href="https://github.com/ojuuji/rb.db">rb.db</a>. LEGO® is een merk van de LEGO Groep, die dit spel niet sponsort, goedkeurt of ondersteunt. Foto’s van sets en onderdelen: Rebrickable. Bij ‘Nagemaakt’ lijkt het bouwwerk op de set, maar zo bouw je de echte niet. De 3D-modellen komen uit de <a href="https://library.ldraw.org/omr">LDraw Official Model Repository</a> (CC BY, met dank aan de makers).</p>
 </section>
-<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste set af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div></section>
+<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste set af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div><p id="wisvak"><button class="knop oranje klein" id="wis">Verzameling resetten</button></p></section>
 <section class="scherm vol" id="s-kamer" hidden><h2>Winkel</h2><p>Munten verdien je met bouwen. Je betaalt hier nooit met echt geld.</p><div id="winkel"></div></section>
 
 <nav class="tabs" id="tabs"><button data-s="verz"><i></i>Verzameling</button><button data-s="thuis" class="aan"><i></i>Bouwen</button><button data-s="kast"><i></i>Alle sets</button><button data-s="kamer"><i></i>Winkel</button></nav>
@@ -63,6 +63,6 @@
 <div id="melding" role="status" hidden></div>
 <dialog id="venster"></dialog>
 <div id="laden"><h1>Brick-game</h1><div class="meter"><i></i></div><p>Dozen klaarzetten…</p></div>
-<script type="module" src="js/spel.js?v=3"></script>
+<script type="module" src="js/spel.js?v=4"></script>
 </body>
 </html>

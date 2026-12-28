@@ -1,11 +1,12 @@
 // Brick-game: schermen, spelverloop, munten en opslaan.
-import { Wereld, POP } from './wereld.js?v=3';
-import { naam, GROEPEN } from './vormen.js?v=3';
-import { Bord } from './bord.js?v=3';
-import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=3';
-import { laadEcht, vergeet } from './echt.js?v=3';
-import { zakjes } from './zakjes.js?v=3';
-import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=3';
+import { Wereld, POP } from './wereld.js?v=4';
+import { naam, GROEPEN } from './vormen.js?v=4';
+import { maakNa } from './namaak.js?v=4';
+import { Bord } from './bord.js?v=4';
+import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=4';
+import { laadEcht, vergeet } from './echt.js?v=4';
+import { zakjes } from './zakjes.js?v=4';
+import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=4';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -17,7 +18,7 @@ const bewaar = {
 };
 const haalOp = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); };
 
-let meta, sets, op, W, lijst = [], getoond = 0, keuze = [], puzzels = [], bak = 'echt', scherm = 'thuis';
+let meta, sets, op, W, lijst = [], getoond = 0, keuze = [], puzzels = [], namaak = [], bak = 'echt', elders = 'na', scherm = 'thuis';
 let nu = null; // de set op het bureau: { num, set, soort, modellen, pal, stappen, ... }
 let st = null; // alleen gevuld tijdens het bouwen
 const buit = Object.assign({ munt: 0, xp: 0, kamer: 0, los: [0], spul: [], uit: [], plateau: 0, plos: [0], klik: 0, klos: [0], magneet: 1 }, bewaar.lees('buit'));
@@ -66,7 +67,7 @@ document.addEventListener('error', e => { const i = e.target; if (i.classList?.c
 document.addEventListener('load', e => { if (e.target.dataset?.d && !e.target.src.startsWith('data:')) gelukt(); }, true);
 // Aantallen die op de doos staan, waar de database van Rebrickable iets anders telt.
 const OFFICIEEL = { '10294-1': 9090, '10283-1': 2354, '10316-1': 6167, '21318-1': 3036, '75367-1': 5374, '76269-1': 5201 };
-let echtIx = {}; const echtKlaar = new Map();
+let echtIx = {}, lijkIx = {}; const echtKlaar = new Map();
 const stukFoto = b => { if (b.d !== undefined) return deelFoto(b.d, hex); const k = lid(b.v, b.k); if (!stukFotos.has(k)) stukFotos.set(k, W.foto([{ v: b.v, k: b.k, r: 0, x: 0, y: 0, z: 0, m: b.m && b.m.clone().setPosition(0, 0, 0) }], 200, 170)); return stukFotos.get(k); };
 const zetStukFoto = (im, s) => { if (s.d !== undefined) { im.dataset.d = s.d; const k = deel(s.d)[1]; im.classList.toggle('bleek', k >= 0 && /white|clear/i.test(meta.kleuren[k][0])); } else { delete im.dataset.d; im.classList.remove('bleek'); } im.src = stukFoto(s); };
 function maakFotos() {
@@ -112,7 +113,7 @@ const rang = n => (n >= 2000 ? ['Meesterwerk', '#e0397b'] : n >= 800 ? ['Reuzend
 // ---------- Beginscherm: de set op het bureau ----------
 let decorstuk = [];
 const weg = () => { decorstuk.forEach(o => W.scene.remove(o)); decorstuk = []; };
-const kanEcht = num => num in echtIx && !W?.nep, bord = new Bord($('fotobord'));
+const kanEcht = num => (num in echtIx || num in lijkIx) && !W?.nep, soortVan = num => (W?.nep ? 'foto' : num in echtIx ? 'echt' : num in lijkIx ? 'na' : 'foto'), bronVan = n => (n in echtIx ? n : Array.isArray(lijkIx[n]) ? lijkIx[n][0] : n), bord = new Bord($('fotobord'));
 // Het 3D-model in precies het aantal stappen van de echte set: wat het model te veel telt (losse armen, haakjes), gaat mee met de steen ervoor.
 const echtStap = new Map();
 function echtStappen(num) {
@@ -124,7 +125,7 @@ function maakNu(num) {
   const set = op.get(num), oud = bewaar.lees('b:' + num) || {}, soort = echtKlaar.has(num) ? 'echt' : 'foto', stappen = soort === 'echt' ? echtStappen(num) : Array.from({ length: set[5] }, (_, i) => ({ i }));
   // Werk uit een oudere versie telt mee: evenveel stenen als je al had gezet.
   const k = oud.wijze === 'opdracht' ? oud.klaar || [] : [], klaar = oud.soort === soort ? k.filter(i => i < stappen.length) : [...Array(Math.min(k.length, stappen.length)).keys()];
-  nu = { num, set, soort, stappen, klaar: klaar.length < stappen.length ? klaar : [] };
+  nu = { num, set, soort, na: soort === 'echt' && !(num in echtIx), stappen, klaar: klaar.length < stappen.length ? klaar : [] };
 }
 // Haalt zo nodig eerst het echte 3D-model op.
 let wacht = 0;
@@ -132,9 +133,9 @@ async function zetNeer(num) {
   const beurt = ++wacht;
   if (kanEcht(num) && !echtKlaar.has(num)) {
     meld('De echte set uit de kast pakken…', 20000);
-    try { echtKlaar.set(num, await laadEcht(num, W)); } catch (e) { console.error(e); if (beurt === wacht) meld('Deze echte set laadt nu niet. Je bouwt hem nu met de foto.', 3000); }
+    try { echtKlaar.set(num, num in echtIx ? await laadEcht(num, W) : await maakNa(op.get(num), lijkIx[num], W, meta.kleuren)); } catch (e) { console.error(e); if (beurt === wacht) meld('Deze echte set laadt nu niet. Je bouwt hem nu met de foto.', 3000); }
     if (beurt !== wacht) return; if (echtKlaar.has(num)) $('melding').hidden = true;
-    for (const oud of [...echtKlaar.keys()].slice(0, -6)) if (oud !== nu?.num && oud !== num) { echtKlaar.delete(oud); echtStap.delete(oud); vergeet(oud, W); }
+    for (const oud of [...echtKlaar.keys()].slice(0, -6)) if (oud !== nu?.num && oud !== num) { echtKlaar.delete(oud); echtStap.delete(oud); modelFotos.delete(oud); if (![...echtKlaar.keys(), nu?.num].some(n => n && bronVan(n) === bronVan(oud))) vergeet(bronVan(oud), W); }
   }
   maakNu(num); bewaar.zet('nu', num); naarHuis();
 }
@@ -146,7 +147,7 @@ function naarHuis() {
     d.scale.setScalar(sch); if (staand) d.position.set(-R * 0.55, 6 * sch, -R - 4); else d.position.set(-R - 9 * sch, 6 * sch, -R * 0.45); d.rotation.y = staand ? 0.2 : 0.42; W.scene.add(d); decorstuk.push(d); zakken(R, staand);
   } else { leegBureau(); bord.bouwt = false; bord.af = false; bord.laad(stappen.length || 1, fotoUrls(set), () => '#9fb0bc', nu.klaar); }
   const na = nu.klaar.length, tot = stappen.length, zn = zakjes(num), model = echt && echtKlaar.get(num).length < set[5] ? ` (${getal(tot)} in het 3D-model)` : '';
-  $('rang').textContent = echt ? r[0] : 'Fotopuzzel'; $('rang').style.background = echt ? r[1] : '#8d4be0'; $('naam').textContent = set[1];
+  $('rang').textContent = nu.na ? 'Nagemaakt' : echt ? r[0] : 'Fotopuzzel'; $('rang').style.background = nu.na ? '#e8752a' : echt ? r[1] : '#8d4be0'; $('naam').textContent = set[1];
   $('info').textContent = [num.replace(/-1$/, ''), set[2], set[5] ? getal(set[5]) + (set[5] === 1 ? ' steen' : ' stenen') + model : 'aantal stenen niet bekend', zn ? `zakjes 1 t/m ${zn}` : 'aantal zakjes niet bekend'].join(' · ');
   const ef = $('echtkaart'), u = echt && fotoUrl(set); ef.hidden = true; ef.innerHTML = ''; if (u && (fotoGoed || fotoMis < 4)) { const im = new Image(); im.className = 'echtfoto'; im.alt = 'Foto van de echte set'; im.onload = () => { ef.hidden = false; }; im.src = u; ef.append(im, Object.assign(document.createElement('b'), { textContent: 'De echte set' })); }
   $('start').hidden = !tot; $('start').textContent = na && na < tot ? 'Verder!' : echt ? 'Bouwen!' : 'Puzzelen!'; stand(); beeld(); W.draai = 0;
@@ -161,7 +162,7 @@ function zakken(R, staand, vanaf = 0) {
   const f = Math.max(0.8, R / 13), n = Math.min(vanaf + 5, zakjes(nu.num));
   for (let i = vanaf; i < n; i++) { const z = zakje3d(i + 1, ZAK[i % 6]), j = i - vanaf; z.scale.setScalar(f); z.rotation.set(-Math.PI / 2 + 0.06, 0, (j % 2 ? -0.35 : 0.4) + j * 0.1); z.rotation.order = 'XYZ'; if (staand) z.position.set((j - (n - vanaf - 1) / 2) * 4.6 * f, 0.4 + j * 0.25, R + 5 * f); else z.position.set(R + 5.5 * f + (j % 2) * 5 * f, 0.5 + (j >> 1) * 1.7 * f, -R * 0.25 + (j % 3) * 3.4 * f); z.nr = i; W.scene.add(z); decorstuk.push(z); }
 }
-function blader(d) { const l = nu.soort === 'echt' || !kanEcht(keuze[0][0]) ? keuze : puzzels, i = l.findIndex(s => s[0] === nu.num); return zetNeer(l[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + l.length) % l.length][0]); }
+function blader(d) { const l = nu.na ? namaak : nu.soort === 'echt' || !kanEcht(keuze[0][0]) ? keuze : puzzels, i = l.findIndex(s => s[0] === nu.num); return zetNeer(l[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + l.length) % l.length][0]); }
 
 // Hoeveel ruimte de knoppen innemen, zodat het bouwwerk altijd vrij in beeld staat.
 function beeld() {
@@ -182,20 +183,20 @@ function beeld() {
 }
 
 // ---------- Kast met alle sets ----------
-const doosje = (set, af = false) => `<button class="doosje${af ? ' model' : ''}" data-set="${esc(set[0])}" style="--k:${doosKleur(set)};--kd:${tint(doosKleur(set), -0.4)}"><span class="doos"><b>${esc(set[1])}</b><i class="balk"></i><i class="foto">${fotoTag(set)}</i>${kanEcht(set[0]) && !af ? '<i class="ster">3D-model</i>' : ''}<small>${esc(set[0].replace(/-1$/, ''))} ${set[5] ? `<b class="st">${getal(set[5])} st.</b>` : ''}</small></span></button>`;
+const doosje = (set, af = false) => `<button class="doosje${af ? ' model' : ''}" data-set="${esc(set[0])}" style="--k:${doosKleur(set)};--kd:${tint(doosKleur(set), -0.4)}"><span class="doos"><b>${esc(set[1])}</b><i class="balk"></i><i class="foto">${fotoTag(set)}</i>${kanEcht(set[0]) && !af ? `<i class="ster${set[0] in echtIx ? '' : ' na'}">${set[0] in echtIx ? '3D-model' : 'Nagemaakt'}</i>` : ''}<small>${esc(set[0].replace(/-1$/, ''))} ${set[5] ? `<b class="st">${getal(set[5])} st.</b>` : ''}</small></span></button>`;
 function filter() {
   const q = $('q').value.toLowerCase().trim().split(/\s+/).filter(Boolean), t = $('thema').value, j = $('jaar').value, ook = $('ook').checked, o = $('orde').value;
-  $('ook').parentElement.hidden = bak === 'echt'; $('soorten').querySelectorAll('button').forEach(b => b.classList.toggle('aan', b.dataset.k === bak));
+  $('ook').parentElement.hidden = bak !== 'foto'; $('soorten').querySelectorAll('button').forEach(b => b.classList.toggle('aan', b.dataset.k === bak));
   const past = sets.filter(s => (ook || s[5] > 0 || kanEcht(s[0])) && (t === '' || s[3] === +t) && (j === '' || (+j > 3000 ? s[2] === j - 2000 : Math.floor(s[2] / 10) * 10 === +j)) && q.every(w => s.zoek.includes(w)));
-  lijst = past.filter(s => kanEcht(s[0]) === (bak === 'echt')); const ander = past.length - lijst.length;
+  lijst = past.filter(s => soortVan(s[0]) === bak); const naast = ['echt', 'na', 'foto'].filter(b => b !== bak).map(b => [b, past.filter(s => soortVan(s[0]) === b).length]).filter(b => b[1])[0] || ['echt', 0], ander = naast[1]; elders = naast[0];
   if (o === 'mix') lijst.sort(q.length ? (a, b) => (b[0].startsWith(q[0]) - a[0].startsWith(q[0])) || b[5] - a[5] : (a, b) => a.mix - b.mix);
   else lijst.sort({ nieuw: (a, b) => b[2] - a[2] || b[5] - a[5], oud: (a, b) => a[2] - b[2], groot: (a, b) => b[5] - a[5], klein: (a, b) => a[5] - b[5], naam: (a, b) => a[1].localeCompare(b[1]) }[o]);
-  $('aantal').textContent = lijst.length ? `${getal(lijst.length)} ${bak === 'echt' ? 'sets om echt te bouwen' : 'fotopuzzels'}` : ander ? 'Hier niet gevonden.' : 'Geen sets gevonden. Probeer een ander woord.'; $('ander').hidden = !ander || !q.length; $('ander').textContent = bak === 'echt' ? `Bekijk ${getal(ander)} bij Fotopuzzels` : `Bekijk ${getal(ander)} bij Echt bouwen`; $('rek').innerHTML = ''; getoond = 0; meerDozen();
+  $('aantal').textContent = lijst.length ? `${getal(lijst.length)} ${{ echt: 'sets om echt te bouwen', na: 'nagemaakte sets', foto: 'fotopuzzels' }[bak]}` : ander ? 'Hier niet gevonden.' : 'Geen sets gevonden. Probeer een ander woord.'; $('ander').hidden = !ander || !q.length; $('ander').textContent = `Bekijk ${getal(ander)} bij ${{ echt: 'Echt bouwen', na: 'Nagemaakt', foto: 'Fotopuzzels' }[elders]}`; $('rek').innerHTML = ''; getoond = 0; meerDozen();
 }
 function meerDozen() { if (getoond < lijst.length) { $('rek').insertAdjacentHTML('beforeend', lijst.slice(getoond, getoond += 48).map(s => doosje(s)).join('')); volg($('rek')); } }
 function toonVerzameling() {
   const klaarSets = [...new Set((bewaar.lees('af') || []).map(a => a[0]))].filter(n => op.has(n)), m = (bewaar.lees('lijst') || []).filter(n => op.has(n) && bewaar.lees('b:' + n)?.klaar?.length);
-  $('verzleeg').hidden = klaarSets.length > 0; $('af').innerHTML = klaarSets.map(n => doosje(op.get(n), true)).join(''); $('mijnvak').hidden = !m.length; $('mijn').innerHTML = m.map(n => doosje(op.get(n))).join(''); volg($('s-verz'));
+  $('verzleeg').hidden = klaarSets.length > 0; $('af').innerHTML = klaarSets.map(n => doosje(op.get(n), true)).join(''); $('mijnvak').hidden = !m.length; $('mijn').innerHTML = m.map(n => doosje(op.get(n))).join(''); volg($('s-verz')); $('wisvak').hidden = !klaarSets.length && !m.length;
 }
 // Zonder 3D (oude browser) kun je nog steeds alle sets met hun foto bouwen.
 function nepWereld() { const niets = () => {}; return { nep: true, stenen: new Map(), ctl: {}, scene: { add: niets, remove: niets }, foto: () => '', fotoVan: () => '', omvang: () => ({ straal: 10, hoog: 5 }), ...Object.fromEntries(['kijk', 'pasMaat', 'leeg', 'zet', 'haal', 'toonDoel', 'toonSpook', 'beweeg', 'wijs'].map(n => [n, niets])) }; }
@@ -301,7 +302,7 @@ const laatLos = e => {
 addEventListener('pointerup', laatLos); addEventListener('pointercancel', laatLos);
 $('stukjes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0) probeer(b); });
 $('tip').onclick = () => { if (st.dicht) return; st.tip = true; ververs(); };
-$('undo').onclick = () => { const i = st.pad.pop(); if (i === undefined) return; zetAuto(false); st.klaar.delete(i); if (st.soort === 'foto') bord.weg(i); else for (const s of [st.stappen[i], ...(st.stappen[i].mee || [])]) { const f = [...W.stenen.values()].find(q => q.m === s.m); if (f) W.haal(f.id); } klik(0.6); st.reeks = 0; buit.munt = Math.max(0, buit.munt - 1); buit.xp = Math.max(0, buit.xp - 1); stand(); st.zak = zakVan(open()[0]); st.dicht = false; vulLade(true); ververs(); beeld(); };
+$('undo').onclick = () => { const i = st.pad.pop(); if (i === undefined) return; zetAuto(false); st.klaar.delete(i); if (st.soort === 'foto') bord.weg(i); else for (const s of [st.stappen[i], ...(st.stappen[i].mee || [])]) { const f = [...W.stenen.values()].find(q => (s.m ? q.m === s.m : !q.m && q.x === s.x && q.y === s.y && q.z === s.z)); if (f) W.haal(f.id); } klik(0.6); st.reeks = 0; buit.munt = Math.max(0, buit.munt - 1); buit.xp = Math.max(0, buit.xp - 1); stand(); st.zak = zakVan(open()[0]); st.dicht = false; vulLade(true); ververs(); beeld(); };
 function zetAuto(a) { st.auto = a; $('auto').classList.toggle('aan', a); $('auto').firstChild.innerHTML = svg(a ? ICO.stop : ICO.snel); }
 // Snel bouwen: grote sets krijgen meer stenen per tik, zodat het nooit eindeloos duurt.
 function autoLus(s = st) {
@@ -322,7 +323,7 @@ function klaar() {
   zetAuto(false); const s = st, extra = Math.min(300, 25 + Math.round(s.stappen.length / 2)); tel(); W.toonDoel(null); bord.doel(null); if (s.soort === 'foto') bord.teken(true); $('lade').classList.add('dicht'); $('zoekt').hidden = true; st.dicht = true; beeld();
   const af = (bewaar.lees('af') || []).filter(([n, q]) => n !== s.num); af.unshift([s.num, s.soort]); bewaar.zet('af', af.slice(0, 200)); if (!rust) { W.draai = 0.012; W.ctl.minAzimuthAngle = -Infinity; W.ctl.maxAzimuthAngle = Infinity; feest(); }
   [523, 659, 784, 1047].forEach((f, i) => toon(f, 0.16, 0.25, i * 0.12)); slaOp();
-  setTimeout(() => { if (st !== s) return; verdien(extra, 20); const mist = s.soort === 'echt' ? (s.set[5] || 0) - s.stappen.length : 0; $('eindnaam').textContent = s.set[1] + ' is af'; $('eindtekst').textContent = `${getal(s.stappen.length)} ${s.stappen.length === 1 ? 'steen' : 'stenen'} geplaatst.${mist > 0 ? ` De andere ${getal(mist)} ontbreken in het 3D-model.` : ''}${s.soort === 'echt' ? ` 3D-model: ${echtIx[s.num][1]}, LDraw OMR.` : ''}`; $('beloning').innerHTML = `<i class="m"></i> +${extra}`; $('eind').hidden = false; }, rust ? 100 : 1700);
+  setTimeout(() => { if (st !== s) return; verdien(extra, 20); const mist = s.soort === 'echt' ? (s.set[5] || 0) - s.stappen.length : 0; $('eindnaam').textContent = s.set[1] + ' is af'; $('eindtekst').textContent = `${getal(s.stappen.length)} ${s.stappen.length === 1 ? 'steen' : 'stenen'} geplaatst.${mist > 0 ? ` De andere ${getal(mist)} ontbreken in het 3D-model.` : ''}${s.soort !== 'echt' ? '' : !s.na ? ` 3D-model: ${echtIx[s.num][1]}, LDraw OMR.` : ` Nagemaakt: dit lijkt op de set, maar zo bouw je de echte niet.${echtIx[bronVan(s.num)] ? ` Gemaakt van het model van ${op.get(bronVan(s.num))[1]} door ${echtIx[bronVan(s.num)][1]}, LDraw OMR, aangepast.` : ''}`}`; $('beloning').innerHTML = `<i class="m"></i> +${extra}`; $('eind').hidden = false; }, rust ? 100 : 1700);
 }
 function feest() { const kl = ['#ff5a4d', '#ffc928', '#2a9df4', '#4cb944', '#9a63e0', '#fff']; $('feest').innerHTML = Array.from({ length: 80 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${kl[i % 6]};animation-delay:${Math.random() * 0.8}s;--d:${(Math.random() - 0.5) * 300}px;--r:${Math.random() * 1200}deg"></i>`).join(''); setTimeout(() => { $('feest').innerHTML = ''; }, 4500); }
 const stopDraai = () => { W.draai = 0; if (W.ctl.maxAzimuthAngle === Infinity) { W.ctl.minAzimuthAngle = -1.15; W.ctl.maxAzimuthAngle = 1.15; } };
@@ -330,6 +331,7 @@ $('eind').onclick = e => { const a = e.target.dataset.e; if (!a) return; $('eind
 
 
 $('planfoto').onerror = () => { if (st?.soort === 'echt' && !$('planfoto').src.startsWith('data:')) $('planfoto').src = modelFoto(st.num); else $('planfoto').hidden = true; };
+$('wis').onclick = () => venster('<h2>Verzameling resetten?</h2><p>Dit kun je niet terugdraaien. Je munten, je level en alles uit de winkel houd je.</p><div class="rij"><button class="knop oranje klein" data-m="wisaf">Alleen sets die af zijn</button><button class="knop oranje klein" data-m="wisalles">Ook sets die nog niet af zijn</button></div><div class="rij"><button class="knop groen klein" data-m="dicht">Niets wissen</button></div>');
 $('plan').onclick = () => venster(`<img class="grootfoto" alt="${esc(st.set[1])}" src="${$('planfoto').src.startsWith('data:') ? $('planfoto').src : fotoUrl(st.set)}"><div class="rij"><button class="knop groen klein" data-m="dicht">Verder bouwen</button></div>`);
 
 // ---------- Zelf bouwen ----------
@@ -393,7 +395,7 @@ addEventListener('pagehide', slaOp); addEventListener('visibilitychange', () => 
 // ---------- Instellingen ----------
 function instellingen() {
   const n = st?.num ?? nu.num, set = op.get(n), vrij = scherm === 'vrij';
-  venster(`<h2>${esc(n === 'vrij' ? 'Vrij bouwen' : set[1])}</h2>${set ? `<p><a href="https://rebrickable.com/sets/${encodeURIComponent(n)}/" target="_blank" rel="noopener">Foto en gegevens van de echte set</a>${kanEcht(n) ? `<br>3D-model van deze set: ${esc(echtIx[n][1])}, <a href="https://library.ldraw.org/omr" target="_blank" rel="noopener">LDraw Official Model Repository</a> (CC BY)` : ''}<br><a href="https://www.lego.com/service/building-instructions/${encodeURIComponent(n.split('-')[0])}" target="_blank" rel="noopener">Officiële handleiding zoeken bij LEGO</a></p>` : ''}${vrij ? '<label>Deelcode van je bouwwerk<textarea id="code" spellcheck="false"></textarea></label>' : ''}
+  venster(`<h2>${esc(n === 'vrij' ? 'Vrij bouwen' : set[1])}</h2>${set ? `<p><a href="https://rebrickable.com/sets/${encodeURIComponent(n)}/" target="_blank" rel="noopener">Foto en gegevens van de echte set</a>${n in echtIx ? `<br>3D-model van deze set: ${esc(echtIx[n][1])}, <a href="https://library.ldraw.org/omr" target="_blank" rel="noopener">LDraw Official Model Repository</a> (CC BY)` : ''}<br><a href="https://www.lego.com/service/building-instructions/${encodeURIComponent(n.split('-')[0])}" target="_blank" rel="noopener">Officiële handleiding zoeken bij LEGO</a></p>` : ''}${vrij ? '<label>Deelcode van je bouwwerk<textarea id="code" spellcheck="false"></textarea></label>' : ''}
   <div class="rij"><button class="knop blauw klein" data-m="geluid">Geluid ${stil ? 'aan' : 'uit'}</button>${vrij ? '<button class="knop blauw klein" data-m="kopieer">Kopieer code</button><button class="knop blauw klein" data-m="laad">Laad code</button><button class="knop oranje klein" data-m="leeg">Alles weg</button>' : ''}${scherm === 'bouw' ? '<button class="knop oranje klein" data-m="opnieuw">Opnieuw beginnen</button>' : ''}${document.fullscreenEnabled ? '<button class="knop blauw klein" data-m="vol">Volledig scherm</button>' : ''}<button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`);
   if (vrij) $('code').value = JSON.stringify([...W.stenen.values()].map(s => [s.v, s.k, s.r, s.x, s.y, s.z]));
 }
@@ -408,6 +410,10 @@ $('venster').onclick = e => {
   const m = e.target.dataset.m; if (!m) return; if (m === 'laad') return laadCode();
   if (m === 'kopieer') return navigator.clipboard.writeText($('code').value).then(() => { $('venster').close(); meld('Gekopieerd!'); }, () => $('code').select());
   $('venster').close();
+  if (m === 'wisaf' || m === 'wisalles') {
+    bewaar.zet('af', []); if (m === 'wisalles') { for (const n of bewaar.lees('lijst') || []) bewaar.zet('b:' + n, null); bewaar.zet('lijst', []); if (nu) nu.klaar = []; }
+    toonScherm('verz'); meld('Je verzameling is leeg.');
+  }
   if (m === 'geluid') { stil = !stil; bewaar.zet('stil', stil); } if (m === 'vol') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   if (m === 'opnieuw') { zetAuto(false); st.klaar = new Set(); st.pad = []; W.leeg(); if (st.soort === 'foto') { bord.klaar.clear(); bord.teken(false); } $('eind').hidden = true; stopDraai(); sluitZak(); } if (m === 'leeg' && W.stenen.size) doe([], [...W.stenen.values()]);
 };
@@ -420,7 +426,7 @@ $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dat
 for (const s of ['s-kast', 's-verz']) $(s).addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) zetNeer(b.dataset.set); });
 $('s-kast').addEventListener('scroll', () => { const t = $('s-kast'); if (t.scrollTop + t.clientHeight > t.scrollHeight - 900) meerDozen(); });
 const kiesBak = k => { bak = k; filter(); $('s-kast').scrollTop = 0; };
-$('soorten').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.k !== bak) kiesBak(b.dataset.k); }; $('ander').onclick = () => kiesBak(bak === 'echt' ? 'foto' : 'echt');
+$('soorten').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.k !== bak) kiesBak(b.dataset.k); }; $('ander').onclick = () => kiesBak(elders);
 let zt; $('q').oninput = () => { clearTimeout(zt); zt = setTimeout(filter, 140); }; for (const i of ['thema', 'jaar', 'orde', 'ook']) $(i).onchange = filter;
 addEventListener('keydown', e => {
   if ($('venster').open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
@@ -431,7 +437,7 @@ addEventListener('resize', () => { if (W && (st || nu)) scherm === 'thuis' ? naa
 // ---------- Start ----------
 try {
   const balk = $('laden').querySelector('i'); balk.style.width = '25%';
-  [meta, sets, echtIx] = await Promise.all([haalOp('data/meta.json'), haalOp('data/sets.json'), haalOp('data/echt/index.json').catch(() => ({})), document.fonts?.load('40px "Lilita One"').catch(() => {})]); balk.style.width = '75%';
+  [meta, sets, echtIx, lijkIx] = await Promise.all([haalOp('data/meta.json'), haalOp('data/sets.json'), haalOp('data/echt/index.json'), haalOp('data/lijk.json').catch(() => ({})), document.fonts?.load('40px "Lilita One"').catch(() => {})]); balk.style.width = '75%';
   for (const s of sets) if (s[0] in OFFICIEEL) s[5] = OFFICIEEL[s[0]];
   op = new Map(sets.map(s => [s[0], s]));
   for (const s of sets) { let h = 7; for (const c of s[0]) h = (h * 33 + c.charCodeAt(0)) >>> 0; s.mix = (Math.imul(h, 2654435761) >>> 0) / 4294967296 + (s[9] && s[5] >= 60 ? 0 : 1); s.zoek = `${s[0]} ${s[1]} ${meta.themas[s[3]]} ${s[4]}`.toLowerCase(); }
@@ -441,9 +447,10 @@ try {
   try { W = new Wereld(doek, meta.kleuren); } catch (e) { console.warn('Geen 3D:', e); W = nepWereld(); doek.hidden = true; }
   // Aanraders: eerst bekende sets, daarna alles door elkaar.
   const vooraan = (l, r) => [...l.filter(n => r.some(s => s[0] === n)).map(n => op.get(n)), ...r.filter(s => !l.includes(s[0]))], mix = (a, b) => a.mix - b.mix;
-  puzzels = vooraan(['75192-1', '71043-1', '10307-1', '10316-1', '76269-1', '75313-1'], sets.filter(s => s[9] && s[5] >= 500 && !kanEcht(s[0])).sort(mix));
-  keuze = vooraan(['10294-1', '17101-1', '10179-1', '10256-1', '10276-1', '10214-1', '10220-1', '21318-1', '6285-1', '10240-1', '21309-1', '10252-1', '10224-1', '928-1', '21019-1', '10283-1', '6080-1', '21303-1', '75060-1', '7784-1', '21325-1', '5571-1', '10212-1', '10030-1'], sets.filter(s => kanEcht(s[0]) && s[9] && s[5] >= 80).sort(mix)); if (!keuze.length) { keuze = puzzels; bak = 'foto'; }
-  $('soorten').querySelector('[data-k=echt] b').textContent = getal(sets.filter(s => kanEcht(s[0])).length); $('soorten').querySelector('[data-k=foto] b').textContent = getal(sets.filter(s => s[5] > 0 && !kanEcht(s[0])).length); $('soorten').hidden = W.nep;
+  puzzels = vooraan(['75192-1', '71043-1', '10307-1', '10316-1', '76269-1', '75313-1'], sets.filter(s => s[9] && s[5] >= 150 && !kanEcht(s[0])).sort(mix));
+  namaak = vooraan(['75192-1', '71043-1', '10307-1', '10316-1', '76269-1', '75313-1'], sets.filter(s => soortVan(s[0]) === 'na' && s[9] && s[5] >= 150).sort(mix));
+  keuze = vooraan(['10294-1', '17101-1', '10179-1', '10256-1', '10276-1', '10214-1', '10220-1', '21318-1', '6285-1', '10240-1', '21309-1', '10252-1', '10224-1', '928-1', '21019-1', '10283-1', '6080-1', '21303-1', '75060-1', '7784-1', '21325-1', '5571-1', '10212-1', '10030-1'], sets.filter(s => s[0] in echtIx && kanEcht(s[0]) && s[9] && s[5] >= 80).sort(mix)); if (!keuze.length) { keuze = puzzels; bak = 'foto'; }
+  $('soorten').querySelector('[data-k=echt] b').textContent = getal(sets.filter(s => soortVan(s[0]) === 'echt').length); $('soorten').querySelector('[data-k=na] b').textContent = getal(sets.filter(s => soortVan(s[0]) === 'na').length); $('soorten').querySelector('[data-k=foto] b').textContent = getal(sets.filter(s => s[5] > 0 && !kanEcht(s[0])).length); $('soorten').hidden = W.nep;
    W.plateau = PLATEAUS[buit.plateau] || PLATEAUS[0]; if (!KAMERS[buit.kamer]) buit.kamer = 0; kiesKamer(buit.kamer); const l = bewaar.lees('nu'); toonMagneet(); if (!W.nep) $('tabs').querySelector('[data-s=thuis] i').innerHTML = `<img alt="" src="${W.foto([{ v: ['steen', 4, 2, 3], k: kleurVan('Red'), r: 0, x: -2, y: 0, z: -1 }], 176, 150, 0)}">`; await zetNeer(op.has(l) ? l : keuze[0][0]);
   window.brickgame = { buit, stand, echtIx, echtKlaar, W, zetNeer, zelf, toonScherm, staat: () => st, nu: () => nu, open, lidVan, bord, meta, keuze };
   balk.style.width = '100%'; document.body.classList.remove('laadt'); $('laden').hidden = true;

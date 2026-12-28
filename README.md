@@ -1,9 +1,10 @@
 # Brick-game
 
-Een bouwspel in je browser met ruim 29.000 LEGO-sets. Alles wat je van een set ziet, is echt: de foto, het nummer, het aantal stenen en de onderdelen.
+Een bouwspel in je browser met ruim 29.000 LEGO-sets, met de echte foto's, nummers en aantallen stenen.
 
 - **Echt bouwen:** 1.430 sets bouw je steen voor steen in 3D, zoals de Titanic, de Millennium Falcon, het Colosseum en de BOOST-robot.
-- **Fotopuzzels:** van ruim 18.800 andere sets bestaat geen vrij 3D-model. Daar zoek je de echte onderdelen op en onthult elke steen een stukje van de foto.
+- **Nagemaakt:** bijna 12.000 sets zonder vrij 3D-model zijn nagemaakt. Ze krijgen het model dat er het meest op lijkt, in de kleuren van de set, of een eigen ontwerp. Het aantal stenen klopt, maar zo bouw je de echte set niet. Welk model elke set krijgt, staat in `data/lijk.json`.
+- **Fotopuzzels:** bij de overige sets (vooral heel kleine sets en losse onderdelen) zoek je de echte onderdelen op en onthult elke steen een stukje van de foto.
 - **Munten en levels:** elke steen levert munten op, waarmee je in de winkel spulletjes, kamers, bouwplateaus, klikgeluiden en magneten koopt. Er zijn geen advertenties en je betaalt nooit met echt geld.
 - **Mijn verzameling:** alles wat je afbouwt, wordt hier bewaard.
 - **Zelf bouwen:** bouw wat je wilt met de stenen uit een set, of met alle stenen zonder limiet.
@@ -39,7 +40,7 @@ Open daarna http://localhost:8000. Dubbelklikken op `index.html` werkt niet, omd
 
 ## Code aanpassen
 
-Verhoog na een wijziging het versienummer `?v=3` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
+Verhoog na een wijziging het versienummer `?v=4` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
 
 ## Bronnen
 
