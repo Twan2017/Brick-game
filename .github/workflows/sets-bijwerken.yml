@@ -18,9 +18,13 @@ jobs:
         run: |
           python3 tools/build_data.py /tmp/rb.db data
           python3 tools/build_delen.py /tmp/rb.db data
+      - name: Offline bestanden vernieuwen
+        run: |
+          git add data
+          git diff --cached --quiet || sed -i "s/brick-data-[0-9-]*/brick-data-$(date +%F)/" sw.js
       - name: Opslaan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data sw.js
           git diff --cached --quiet || (git commit -m "Sets bijgewerkt" && git push)

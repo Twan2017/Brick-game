@@ -1,12 +1,13 @@
 // Brick-game: schermen, spelverloop, munten en opslaan.
-import { Wereld, POP } from './wereld.js?v=4';
-import { naam, GROEPEN } from './vormen.js?v=4';
-import { maakNa } from './namaak.js?v=4';
-import { Bord } from './bord.js?v=4';
-import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=4';
-import { laadEcht, vergeet } from './echt.js?v=4';
-import { zakjes } from './zakjes.js?v=4';
-import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=4';
+import { Wereld, POP } from './wereld.js?v=6';
+import { naam, GROEPEN } from './vormen.js?v=6';
+import { maakNa } from './namaak.js?v=6';
+import * as offline from './offline.js?v=6';
+import { Bord } from './bord.js?v=6';
+import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=6';
+import { laadEcht, vergeet } from './echt.js?v=6';
+import { zakjes } from './zakjes.js?v=6';
+import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -129,11 +130,16 @@ function maakNu(num) {
 }
 // Haalt zo nodig eerst het echte 3D-model op.
 let wacht = 0;
+// Zonder internet: alleen sets die op dit apparaat staan (of die het spel zelf verzint).
+let er = null;
+const speelbaar = n => !er || W?.nep || er.has(bronVan(n)) || typeof lijkIx[n] === 'string';
+async function kijkNet(weg = !navigator.onLine) { const was = !!er; er = weg ? await offline.aanwezig().catch(() => new Set()) : null; if (was !== !!er && meta) { if (scherm === 'kast' || getoond) filter(); if (nu) meld(er ? 'Je bent offline. Je ziet alleen sets die op dit apparaat staan.' : 'Je hebt weer internet.', 3500); } }
+addEventListener('offline', () => kijkNet(true)); addEventListener('online', () => kijkNet(false));
 async function zetNeer(num) {
   const beurt = ++wacht;
   if (kanEcht(num) && !echtKlaar.has(num)) {
     meld('De echte set uit de kast pakken…', 20000);
-    try { echtKlaar.set(num, num in echtIx ? await laadEcht(num, W) : await maakNa(op.get(num), lijkIx[num], W, meta.kleuren)); } catch (e) { console.error(e); if (beurt === wacht) meld('Deze echte set laadt nu niet. Je bouwt hem nu met de foto.', 3000); }
+    try { echtKlaar.set(num, num in echtIx ? await laadEcht(num, W) : await maakNa(op.get(num), lijkIx[num], W, meta.kleuren)); } catch (e) { console.error(e); if (beurt !== wacht) return; await kijkNet(true); if (nu) return meld('Deze set staat nog niet op je apparaat. Probeer het opnieuw als je internet hebt.', 4500); return zetNeer((keuze.find(s => speelbaar(s[0])) || namaak.find(s => typeof lijkIx[s[0]] === 'string'))[0]); }
     if (beurt !== wacht) return; if (echtKlaar.has(num)) $('melding').hidden = true;
     for (const oud of [...echtKlaar.keys()].slice(0, -6)) if (oud !== nu?.num && oud !== num) { echtKlaar.delete(oud); echtStap.delete(oud); modelFotos.delete(oud); if (![...echtKlaar.keys(), nu?.num].some(n => n && bronVan(n) === bronVan(oud))) vergeet(bronVan(oud), W); }
   }
@@ -162,7 +168,7 @@ function zakken(R, staand, vanaf = 0) {
   const f = Math.max(0.8, R / 13), n = Math.min(vanaf + 5, zakjes(nu.num));
   for (let i = vanaf; i < n; i++) { const z = zakje3d(i + 1, ZAK[i % 6]), j = i - vanaf; z.scale.setScalar(f); z.rotation.set(-Math.PI / 2 + 0.06, 0, (j % 2 ? -0.35 : 0.4) + j * 0.1); z.rotation.order = 'XYZ'; if (staand) z.position.set((j - (n - vanaf - 1) / 2) * 4.6 * f, 0.4 + j * 0.25, R + 5 * f); else z.position.set(R + 5.5 * f + (j % 2) * 5 * f, 0.5 + (j >> 1) * 1.7 * f, -R * 0.25 + (j % 3) * 3.4 * f); z.nr = i; W.scene.add(z); decorstuk.push(z); }
 }
-function blader(d) { const l = nu.na ? namaak : nu.soort === 'echt' || !kanEcht(keuze[0][0]) ? keuze : puzzels, i = l.findIndex(s => s[0] === nu.num); return zetNeer(l[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + l.length) % l.length][0]); }
+function blader(d) { const kies = nu.na ? namaak : nu.soort === 'echt' || !kanEcht(keuze[0][0]) ? keuze : puzzels, kl = kies.filter(s => speelbaar(s[0])), l = kl.length > 2 ? kl : [...kl, ...namaak.filter(s => speelbaar(s[0]))], i = l.findIndex(s => s[0] === nu.num); return zetNeer(l[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + l.length) % l.length][0]); }
 
 // Hoeveel ruimte de knoppen innemen, zodat het bouwwerk altijd vrij in beeld staat.
 function beeld() {
@@ -187,11 +193,11 @@ const doosje = (set, af = false) => `<button class="doosje${af ? ' model' : ''}"
 function filter() {
   const q = $('q').value.toLowerCase().trim().split(/\s+/).filter(Boolean), t = $('thema').value, j = $('jaar').value, ook = $('ook').checked, o = $('orde').value;
   $('ook').parentElement.hidden = bak !== 'foto'; $('soorten').querySelectorAll('button').forEach(b => b.classList.toggle('aan', b.dataset.k === bak));
-  const past = sets.filter(s => (ook || s[5] > 0 || kanEcht(s[0])) && (t === '' || s[3] === +t) && (j === '' || (+j > 3000 ? s[2] === j - 2000 : Math.floor(s[2] / 10) * 10 === +j)) && q.every(w => s.zoek.includes(w)));
+  const past = sets.filter(s => speelbaar(s[0]) && (ook || s[5] > 0 || kanEcht(s[0])) && (t === '' || s[3] === +t) && (j === '' || (+j > 3000 ? s[2] === j - 2000 : Math.floor(s[2] / 10) * 10 === +j)) && q.every(w => s.zoek.includes(w)));
   lijst = past.filter(s => soortVan(s[0]) === bak); const naast = ['echt', 'na', 'foto'].filter(b => b !== bak).map(b => [b, past.filter(s => soortVan(s[0]) === b).length]).filter(b => b[1])[0] || ['echt', 0], ander = naast[1]; elders = naast[0];
   if (o === 'mix') lijst.sort(q.length ? (a, b) => (b[0].startsWith(q[0]) - a[0].startsWith(q[0])) || b[5] - a[5] : (a, b) => a.mix - b.mix);
   else lijst.sort({ nieuw: (a, b) => b[2] - a[2] || b[5] - a[5], oud: (a, b) => a[2] - b[2], groot: (a, b) => b[5] - a[5], klein: (a, b) => a[5] - b[5], naam: (a, b) => a[1].localeCompare(b[1]) }[o]);
-  $('aantal').textContent = lijst.length ? `${getal(lijst.length)} ${{ echt: 'sets om echt te bouwen', na: 'nagemaakte sets', foto: 'fotopuzzels' }[bak]}` : ander ? 'Hier niet gevonden.' : 'Geen sets gevonden. Probeer een ander woord.'; $('ander').hidden = !ander || !q.length; $('ander').textContent = `Bekijk ${getal(ander)} bij ${{ echt: 'Echt bouwen', na: 'Nagemaakt', foto: 'Fotopuzzels' }[elders]}`; $('rek').innerHTML = ''; getoond = 0; meerDozen();
+  $('aantal').textContent = lijst.length ? `${getal(lijst.length)} ${{ echt: 'sets om echt te bouwen', na: 'nagemaakte sets', foto: 'fotopuzzels' }[bak]}${er ? ' op je apparaat' : ''}` : ander ? 'Hier niet gevonden.' : 'Geen sets gevonden. Probeer een ander woord.'; $('ander').hidden = !ander || !q.length; $('ander').textContent = `Bekijk ${getal(ander)} bij ${{ echt: 'Echt bouwen', na: 'Nagemaakt', foto: 'Fotopuzzels' }[elders]}`; $('rek').innerHTML = ''; getoond = 0; meerDozen();
 }
 function meerDozen() { if (getoond < lijst.length) { $('rek').insertAdjacentHTML('beforeend', lijst.slice(getoond, getoond += 48).map(s => doosje(s)).join('')); volg($('rek')); } }
 function toonVerzameling() {
@@ -393,10 +399,17 @@ function slaOp() {
 addEventListener('pagehide', slaOp); addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); }); setInterval(() => { if (st?.wijze === 'opdracht') slaOp(); }, 4000);
 
 // ---------- Instellingen ----------
+const netTekst = () => { const p = offline.pak, mb = 'ongeveer 100 MB';
+  if (p.bezig) return `<p>Alle sets worden opgehaald. Je kunt ondertussen gewoon spelen, maar laat het spel open.</p><div class="meter"><i style="width:${p.klaar / Math.max(1, p.totaal) * 100}%"></i></div><p>${getal(p.klaar)} van ${getal(p.totaal)} bestanden</p><div class="rij"><button class="knop oranje klein" data-m="netstop">Stoppen</button><button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`;
+  const af = p.totaal && p.klaar >= p.totaal;
+  return `<p>Het spel zelf werkt al zonder internet, met de sets die je hebt geopend. ${af ? 'Ook alle andere 3D-sets staan op dit apparaat.' : `Haal hier alle 3D-sets op, dan kun je ze overal bouwen. Dat is ${mb}, dus gebruik liefst wifi.`}</p><p>Foto's en fotopuzzels hebben wel internet nodig. Zet het spel op je beginscherm, dan opent het als een app en blijft de download beter bewaard.</p>${p.fout ? `<p><b>${p.fout}</b></p>` : ''}<div class="rij">${af ? '' : `<button class="knop groen klein" data-m="nethaal">${p.klaar ? 'Verder ophalen' : 'Alles ophalen'}</button>`}${p.klaar ? '<button class="knop oranje klein" data-m="netwis">Download wissen</button>' : ''}<button class="knop blauw klein" data-m="dicht">Terug</button></div>`; };
+const toonNet = () => { const v = $('netvak'); if (v && $('venster').open) v.innerHTML = netTekst(); };
+async function netVenster() { if (!offline.kan) return venster('<h2>Offline spelen</h2><p>Dat werkt niet in deze browser. Open het spel op twan2017.github.io/Brick-game/.</p><div class="rij"><button class="knop groen klein" data-m="dicht">Terug</button></div>'); if (!offline.pak.bezig) { const s = await offline.stand(echtIx).catch(() => null); if (s) { offline.pak.klaar = s.er; offline.pak.totaal = s.totaal; } } venster(`<h2>Offline spelen</h2><div id="netvak">${netTekst()}</div>`); }
+let netKlok = 0; const netMeld = () => { if (!offline.pak.bezig) { toonNet(); if (offline.pak.klaar >= offline.pak.totaal && offline.pak.totaal) meld('Alle 3D-sets staan op je apparaat!', 4000); return; } if (performance.now() - netKlok > 250) { netKlok = performance.now(); toonNet(); } };
 function instellingen() {
   const n = st?.num ?? nu.num, set = op.get(n), vrij = scherm === 'vrij';
   venster(`<h2>${esc(n === 'vrij' ? 'Vrij bouwen' : set[1])}</h2>${set ? `<p><a href="https://rebrickable.com/sets/${encodeURIComponent(n)}/" target="_blank" rel="noopener">Foto en gegevens van de echte set</a>${n in echtIx ? `<br>3D-model van deze set: ${esc(echtIx[n][1])}, <a href="https://library.ldraw.org/omr" target="_blank" rel="noopener">LDraw Official Model Repository</a> (CC BY)` : ''}<br><a href="https://www.lego.com/service/building-instructions/${encodeURIComponent(n.split('-')[0])}" target="_blank" rel="noopener">Officiële handleiding zoeken bij LEGO</a></p>` : ''}${vrij ? '<label>Deelcode van je bouwwerk<textarea id="code" spellcheck="false"></textarea></label>' : ''}
-  <div class="rij"><button class="knop blauw klein" data-m="geluid">Geluid ${stil ? 'aan' : 'uit'}</button>${vrij ? '<button class="knop blauw klein" data-m="kopieer">Kopieer code</button><button class="knop blauw klein" data-m="laad">Laad code</button><button class="knop oranje klein" data-m="leeg">Alles weg</button>' : ''}${scherm === 'bouw' ? '<button class="knop oranje klein" data-m="opnieuw">Opnieuw beginnen</button>' : ''}${document.fullscreenEnabled ? '<button class="knop blauw klein" data-m="vol">Volledig scherm</button>' : ''}<button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`);
+  <div class="rij"><button class="knop groen klein" data-m="net">Offline spelen</button><button class="knop blauw klein" data-m="geluid">Geluid ${stil ? 'aan' : 'uit'}</button>${vrij ? '<button class="knop blauw klein" data-m="kopieer">Kopieer code</button><button class="knop blauw klein" data-m="laad">Laad code</button><button class="knop oranje klein" data-m="leeg">Alles weg</button>' : ''}${scherm === 'bouw' ? '<button class="knop oranje klein" data-m="opnieuw">Opnieuw beginnen</button>' : ''}${document.fullscreenEnabled ? '<button class="knop blauw klein" data-m="vol">Volledig scherm</button>' : ''}<button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`);
   if (vrij) $('code').value = JSON.stringify([...W.stenen.values()].map(s => [s.v, s.k, s.r, s.x, s.y, s.z]));
 }
 function laadCode() {
@@ -408,6 +421,8 @@ function laadCode() {
 }
 $('venster').onclick = e => {
   const m = e.target.dataset.m; if (!m) return; if (m === 'laad') return laadCode();
+  if (m === 'net') { $('venster').close(); return netVenster(); } if (m === 'nethaal') { offline.haalAlles(echtIx, netMeld); return setTimeout(toonNet, 60); } if (m === 'netstop') { offline.pak.stop = true; return; }
+  if (m === 'netwis') return offline.wisAlles().then(() => { offline.pak.klaar = 0; toonNet(); });
   if (m === 'kopieer') return navigator.clipboard.writeText($('code').value).then(() => { $('venster').close(); meld('Gekopieerd!'); }, () => $('code').select());
   $('venster').close();
   if (m === 'wisaf' || m === 'wisalles') {
@@ -451,7 +466,7 @@ try {
   namaak = vooraan(['75192-1', '71043-1', '10307-1', '10316-1', '76269-1', '75313-1'], sets.filter(s => soortVan(s[0]) === 'na' && s[9] && s[5] >= 150).sort(mix));
   keuze = vooraan(['10294-1', '17101-1', '10179-1', '10256-1', '10276-1', '10214-1', '10220-1', '21318-1', '6285-1', '10240-1', '21309-1', '10252-1', '10224-1', '928-1', '21019-1', '10283-1', '6080-1', '21303-1', '75060-1', '7784-1', '21325-1', '5571-1', '10212-1', '10030-1'], sets.filter(s => s[0] in echtIx && kanEcht(s[0]) && s[9] && s[5] >= 80).sort(mix)); if (!keuze.length) { keuze = puzzels; bak = 'foto'; }
   $('soorten').querySelector('[data-k=echt] b').textContent = getal(sets.filter(s => soortVan(s[0]) === 'echt').length); $('soorten').querySelector('[data-k=na] b').textContent = getal(sets.filter(s => soortVan(s[0]) === 'na').length); $('soorten').querySelector('[data-k=foto] b').textContent = getal(sets.filter(s => s[5] > 0 && !kanEcht(s[0])).length); $('soorten').hidden = W.nep;
-   W.plateau = PLATEAUS[buit.plateau] || PLATEAUS[0]; if (!KAMERS[buit.kamer]) buit.kamer = 0; kiesKamer(buit.kamer); const l = bewaar.lees('nu'); toonMagneet(); if (!W.nep) $('tabs').querySelector('[data-s=thuis] i').innerHTML = `<img alt="" src="${W.foto([{ v: ['steen', 4, 2, 3], k: kleurVan('Red'), r: 0, x: -2, y: 0, z: -1 }], 176, 150, 0)}">`; await zetNeer(op.has(l) ? l : keuze[0][0]);
+   W.plateau = PLATEAUS[buit.plateau] || PLATEAUS[0]; if (!KAMERS[buit.kamer]) buit.kamer = 0; kiesKamer(buit.kamer); const l = bewaar.lees('nu'); toonMagneet(); if (!W.nep) $('tabs').querySelector('[data-s=thuis] i').innerHTML = `<img alt="" src="${W.foto([{ v: ['steen', 4, 2, 3], k: kleurVan('Red'), r: 0, x: -2, y: 0, z: -1 }], 176, 150, 0)}">`; await kijkNet(); await zetNeer(op.has(l) && speelbaar(l) ? l : (keuze.find(s => speelbaar(s[0])) || namaak.find(s => speelbaar(s[0])) || keuze[0])[0]); offline.start(); if (er) meld('Je bent offline. Je ziet alleen sets die op dit apparaat staan.', 4000);
   window.brickgame = { buit, stand, echtIx, echtKlaar, W, zetNeer, zelf, toonScherm, staat: () => st, nu: () => nu, open, lidVan, bord, meta, keuze };
   balk.style.width = '100%'; document.body.classList.remove('laadt'); $('laden').hidden = true;
 } catch (e) {

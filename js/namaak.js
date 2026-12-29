@@ -1,8 +1,8 @@
 // Nagemaakte sets: van deze sets bestaat geen vrij 3D-model. Ze lijken op de set, maar zijn niet de echte bouwwijze.
 // data/lijk.json zegt per set wat het wordt: [nummer van een echt model dat erop lijkt, 1 = bijna dezelfde set], of een eigen ontwerp.
-import { laadEcht } from './echt.js?v=4';
-import { maakModel, palet } from './modellen.js?v=4';
-import { PH } from './vormen.js?v=4';
+import { laadEcht } from './echt.js?v=6';
+import { maakModel, palet } from './modellen.js?v=6';
+import { PH } from './vormen.js?v=6';
 
 // Geeft het model de kleuren van de set. Zwart (banden), doorzichtig en kleine details blijven zoals ze zijn.
 function kleur(l, top, kleuren) {

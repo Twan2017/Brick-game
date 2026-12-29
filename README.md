@@ -38,9 +38,13 @@ Open daarna http://localhost:8000. Dubbelklikken op `index.html` werkt niet, omd
 - **Zakjes:** het spel toont alleen aantallen die in een recensie staan (`js/zakjes.js`, nu 24 sets). Bij andere sets staat dat het niet bekend is.
 - **3D-modellen:** sommige modellen missen een paar stenen. Het spel zet dat erbij.
 
+## Offline spelen
+
+Het spel werkt na één keer openen ook zonder internet, met de sets die je hebt geopend. Via het tandwiel > Offline spelen haal je alle 3D-sets op (ongeveer 100 MB). Foto's en fotopuzzels hebben internet nodig. Dit regelt `sw.js`.
+
 ## Code aanpassen
 
-Verhoog na een wijziging het versienummer `?v=4` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
+Verhoog na een wijziging het versienummer `?v=6` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
 
 ## Bronnen
 

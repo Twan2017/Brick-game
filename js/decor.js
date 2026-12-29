@@ -1,6 +1,6 @@
 // De speelkamer: houten bureau, muur, raam, kast en spulletjes. Plus de doos en de zakjes.
 import * as THREE from 'three';
-import { HALF } from './wereld.js?v=4';
+import { HALF } from './wereld.js?v=6';
 
 export const KAMERS = [
   { naam: 'Mint', prijs: 0, muur: '#3fc1ad', baan: '#4fcfbb', hout: ['#e9a95c', '#dd9849', '#c98338'] },

@@ -1,7 +1,7 @@
 // Eigen ontworpen bouwwerken. Elk model wordt in de kleuren van de gekozen set
 // gemaakt en daarna in losse stenen verdeeld, van onder naar boven.
-import { maat, vakjes } from './vormen.js?v=4';
-import { MEER, VAST2, NAAM, THEMA } from './modellen2.js?v=4';
+import { maat, vakjes } from './vormen.js?v=6';
+import { MEER, VAST2, NAAM, THEMA } from './modellen2.js?v=6';
 
 // B(rol, x, y, z, breed, hoog, diep) vult met stenen (y en hoog in stenen); rol null = weghalen.
 // S(vorm, rol, x, y, z, draai) zet één bijzondere steen (y in platen).
