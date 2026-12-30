@@ -1,13 +1,13 @@
 // Brick-game: schermen, spelverloop, munten en opslaan.
-import { Wereld, POP } from './wereld.js?v=6';
-import { naam, GROEPEN } from './vormen.js?v=6';
-import { maakNa } from './namaak.js?v=6';
-import * as offline from './offline.js?v=6';
-import { Bord } from './bord.js?v=6';
-import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=6';
-import { laadEcht, vergeet } from './echt.js?v=6';
-import { zakjes } from './zakjes.js?v=6';
-import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=6';
+import { Wereld, POP } from './wereld.js?v=7';
+import { naam, GROEPEN } from './vormen.js?v=7';
+import { maakNa } from './namaak.js?v=7';
+import * as offline from './offline.js?v=7';
+import { Bord } from './bord.js?v=7';
+import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=7';
+import { laadEcht, vergeet, uitpak } from './echt.js?v=7';
+import { zakjes } from './zakjes.js?v=7';
+import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=7';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -241,7 +241,7 @@ function open() { // stappen die nu aan de beurt zijn, de eerste is de gezochte 
 }
 const shard = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return String(h % meta.shards).padStart(2, '0'); };
 async function laadBak(num) {
-  const d = (await haalOp(`data/dozen/${shard(num)}.json`))[num] || [[], [], []], [l, r, f] = d, bak = []; let rest = 0;
+  const d = (await (await uitpak(`data/dozen/${shard(num)}.bin`)).json())[num] || [[], [], []], [l, r, f] = d, bak = []; let rest = 0;
   for (let i = 0; i < l.length; i += 3) bak.push({ v: meta.vormen[l[i]], k: l[i + 1], n: l[i + 2] });
   for (let i = 0; i < f.length; i += 4) bak.push({ v: POP, k: f.slice(i, i + 3), n: f[i + 3] });
   for (let i = 1; i < r.length; i += 2) rest += r[i];
@@ -399,13 +399,13 @@ function slaOp() {
 addEventListener('pagehide', slaOp); addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); }); setInterval(() => { if (st?.wijze === 'opdracht') slaOp(); }, 4000);
 
 // ---------- Instellingen ----------
-const netTekst = () => { const p = offline.pak, mb = 'ongeveer 100 MB';
-  if (p.bezig) return `<p>Alle sets worden opgehaald. Je kunt ondertussen gewoon spelen, maar laat het spel open.</p><div class="meter"><i style="width:${p.klaar / Math.max(1, p.totaal) * 100}%"></i></div><p>${getal(p.klaar)} van ${getal(p.totaal)} bestanden</p><div class="rij"><button class="knop oranje klein" data-m="netstop">Stoppen</button><button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`;
+const netTekst = () => { const p = offline.pak;
+  if (p.bezig) return `<p>De sets worden opgehaald. Je kunt ondertussen gewoon spelen, maar laat het spel open.</p><div class="meter"><i style="width:${p.klaar / Math.max(1, p.totaal) * 100}%"></i></div><p>${getal(p.klaar)} van ${getal(p.totaal)} bestanden</p><div class="rij"><button class="knop oranje klein" data-m="netstop">Stoppen</button><button class="knop groen klein" data-m="dicht">Verder spelen</button></div>`;
   const af = p.totaal && p.klaar >= p.totaal;
-  return `<p>Het spel zelf werkt al zonder internet, met de sets die je hebt geopend. ${af ? 'Ook alle andere 3D-sets staan op dit apparaat.' : `Haal hier alle 3D-sets op, dan kun je ze overal bouwen. Dat is ${mb}, dus gebruik liefst wifi.`}</p><p>Foto's en fotopuzzels hebben wel internet nodig. Zet het spel op je beginscherm, dan opent het als een app en blijft de download beter bewaard.</p>${p.fout ? `<p><b>${p.fout}</b></p>` : ''}<div class="rij">${af ? '' : `<button class="knop groen klein" data-m="nethaal">${p.klaar ? 'Verder ophalen' : 'Alles ophalen'}</button>`}${p.klaar ? '<button class="knop oranje klein" data-m="netwis">Download wissen</button>' : ''}<button class="knop blauw klein" data-m="dicht">Terug</button></div>`; };
+  return `<p>Het spel zelf werkt al zonder internet, met de sets die je hebt geopend. ${af ? 'Ook alle andere 3D-sets staan op dit apparaat.' : `${p.kleinAf ? 'Ook 200 bekende sets staan op dit apparaat. Haal de rest op als je ze allemaal wilt.' : 'Haal hier meer 3D-sets op, dan kun je ze overal bouwen. Kies zelf hoeveel.'}`}</p><p>Foto's en fotopuzzels hebben wel internet nodig. Zet het spel op je beginscherm, dan opent het als een app en blijft de download beter bewaard.</p>${p.fout ? `<p><b>${p.fout}</b></p>` : ''}<div class="rij">${af || p.kleinAf ? '' : `<button class="knop groen klein" data-m="netklein">200 sets (${p.mbklein} MB)</button>`}${af ? '' : `<button class="knop groen klein" data-m="nethaal">Alles (${p.mb} MB)</button>`}${p.klaar ? '<button class="knop oranje klein" data-m="netwis">Download wissen</button>' : ''}<button class="knop blauw klein" data-m="dicht">Terug</button></div>`; };
 const toonNet = () => { const v = $('netvak'); if (v && $('venster').open) v.innerHTML = netTekst(); };
-async function netVenster() { if (!offline.kan) return venster('<h2>Offline spelen</h2><p>Dat werkt niet in deze browser. Open het spel op twan2017.github.io/Brick-game/.</p><div class="rij"><button class="knop groen klein" data-m="dicht">Terug</button></div>'); if (!offline.pak.bezig) { const s = await offline.stand(echtIx).catch(() => null); if (s) { offline.pak.klaar = s.er; offline.pak.totaal = s.totaal; } } venster(`<h2>Offline spelen</h2><div id="netvak">${netTekst()}</div>`); }
-let netKlok = 0; const netMeld = () => { if (!offline.pak.bezig) { toonNet(); if (offline.pak.klaar >= offline.pak.totaal && offline.pak.totaal) meld('Alle 3D-sets staan op je apparaat!', 4000); return; } if (performance.now() - netKlok > 250) { netKlok = performance.now(); toonNet(); } };
+async function netVenster() { if (!offline.kan) return venster('<h2>Offline spelen</h2><p>Dat werkt niet in deze browser. Open het spel op twan2017.github.io/Brick-game/.</p><div class="rij"><button class="knop groen klein" data-m="dicht">Terug</button></div>'); if (!offline.pak.bezig) { const s = await offline.stand(echtIx).catch(() => null); if (s) Object.assign(offline.pak, s); } venster(`<h2>Offline spelen</h2><div id="netvak">${netTekst()}</div>`); }
+let netKlok = 0; const netMeld = () => { if (!offline.pak.bezig) { toonNet(); if (offline.pak.gelukt) meld('Klaar! De sets staan op je apparaat.', 4000); return; } if (performance.now() - netKlok > 250) { netKlok = performance.now(); toonNet(); } };
 function instellingen() {
   const n = st?.num ?? nu.num, set = op.get(n), vrij = scherm === 'vrij';
   venster(`<h2>${esc(n === 'vrij' ? 'Vrij bouwen' : set[1])}</h2>${set ? `<p><a href="https://rebrickable.com/sets/${encodeURIComponent(n)}/" target="_blank" rel="noopener">Foto en gegevens van de echte set</a>${n in echtIx ? `<br>3D-model van deze set: ${esc(echtIx[n][1])}, <a href="https://library.ldraw.org/omr" target="_blank" rel="noopener">LDraw Official Model Repository</a> (CC BY)` : ''}<br><a href="https://www.lego.com/service/building-instructions/${encodeURIComponent(n.split('-')[0])}" target="_blank" rel="noopener">Officiële handleiding zoeken bij LEGO</a></p>` : ''}${vrij ? '<label>Deelcode van je bouwwerk<textarea id="code" spellcheck="false"></textarea></label>' : ''}
@@ -421,8 +421,8 @@ function laadCode() {
 }
 $('venster').onclick = e => {
   const m = e.target.dataset.m; if (!m) return; if (m === 'laad') return laadCode();
-  if (m === 'net') { $('venster').close(); return netVenster(); } if (m === 'nethaal') { offline.haalAlles(echtIx, netMeld); return setTimeout(toonNet, 60); } if (m === 'netstop') { offline.pak.stop = true; return; }
-  if (m === 'netwis') return offline.wisAlles().then(() => { offline.pak.klaar = 0; toonNet(); });
+  if (m === 'net') { $('venster').close(); return netVenster(); } if (m === 'nethaal' || m === 'netklein') { offline.haalAlles(echtIx, netMeld, m === 'netklein'); return setTimeout(toonNet, 60); } if (m === 'netstop') { offline.pak.stop = true; return; }
+  if (m === 'netwis') return offline.wisAlles().then(() => { netVenster(); });
   if (m === 'kopieer') return navigator.clipboard.writeText($('code').value).then(() => { $('venster').close(); meld('Gekopieerd!'); }, () => $('code').select());
   $('venster').close();
   if (m === 'wisaf' || m === 'wisalles') {

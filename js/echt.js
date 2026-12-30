@@ -1,16 +1,25 @@
 // Echte sets, steen voor steen nagebouwd in LDraw-formaat (Official Model Repository, CC BY).
 import * as THREE from 'three';
-import { PH } from './vormen.js?v=6';
+import { PH } from './vormen.js?v=7';
 
 const bundels = new Map(), F = [1, -1, -1]; // LDraw heeft y naar beneden; 20 eenheden = 1 nop
-async function pakUit(b64) {
-  const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-  return new Int16Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const Q = 100; // hoekpunten staan in stapjes van 0,2 LDU, 1/100 nop
+export async function uitpak(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))); }
+// Leest het formaat van tools/pak_echt.py.
+export async function lees(u) {
+  const b = new Uint8Array(await (await uitpak(u)).arrayBuffer()), n = b[0] | b[1] << 8 | b[2] << 16 | b[3] << 24, kop = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); let o = 4 + n;
+  const rij = l => { const a = new Uint16Array(l); for (let i = 0; i < l; i++) a[i] = b[o + i] | b[o + l + i] << 8; o += 2 * l; return a; }, zig = v => (v & 1 ? -(v + 1) / 2 : v / 2);
+  const nv = kop.vormen.reduce((s, v) => s + v[1], 0), nt = kop.vormen.reduce((s, v) => s + v[2].reduce((q, g) => q + g[1], 0), 0), as = [rij(nv), rij(nv), rij(nv)], dr = rij(nt * 3), vormen = new Map(); let po = 0, io = 0;
+  for (const h of kop.vormen) { vormen.set(h[0], { h, as, dr, po, io }); po += h[1]; io += h[2].reduce((s, g) => s + g[1], 0) * 3; }
+  if (!kop.n) return { vormen };
+  const [v, k, m] = [rij(kop.n), rij(kop.n), rij(kop.n)], t = [0, 1, 2].map(() => { const lo = rij(kop.n), hi = rij(kop.n), a = new Float64Array(kop.n); let s = 0; for (let i = 0; i < kop.n; i++) { s += zig(lo[i] + hi[i] * 65536); a[i] = s / 20; } return a; });
+  const l = kop.mat * 9, f = new Uint8Array(l * 4); for (let i = 0; i < l; i++) for (let j = 0; j < 4; j++) f[i * 4 + j] = b[o + j * l + i]; const mat = new Float32Array(f.buffer);
+  return { vormen, set: Array.from(v, (w, i) => [w > 32767 ? w - 65536 : w, k[i], t[0][i], t[1][i], t[2][i], ...Array.from({ length: 9 }, (_, j) => mat[j * kop.mat + m[i]])]) };
 }
 // Vloeiende rondingen, maar scherpe hoeken: normalen worden alleen gemiddeld over bijna vlakke overgangen.
-function vorm([, nv, groepen], d, o) {
-  const p = new Float32Array(nv * 3), q = [0, 0, 0]; for (let i = 0; i < nv * 3; i++) { q[i % 3] += d[o + i]; p[i] = q[i % 3] / 200 * F[i % 3]; }
-  const nt = groepen.reduce((s, g) => s + g[1], 0), ix = new Uint16Array(nt * 3); let v = 0; for (let i = 0; i < nt * 3; i++) { v = (v + d[o + nv * 3 + i]) & 65535; ix[i] = v; }
+function vorm({ h: [, nv, groepen], as, dr, po, io }) {
+  const p = new Float32Array(nv * 3); for (let a = 0; a < 3; a++) { let s = 0; for (let i = 0; i < nv; i++) { const v = as[a][po + i]; s += v & 1 ? -(v + 1) / 2 : v / 2; p[i * 3 + a] = s / Q * F[a]; } }
+  const nt = groepen.reduce((s, g) => s + g[1], 0), ix = new Uint16Array(nt * 3); let hoog = 0; for (let i = 0; i < nt * 3; i++) { ix[i] = hoog - dr[io + i]; if (ix[i] === hoog) hoog++; }
   const fn = new Float32Array(nt * 3), bij = Array.from({ length: nv }, () => []);
   for (let t = 0; t < nt; t++) {
     const [a, b, c] = [ix[t * 3] * 3, ix[t * 3 + 1] * 3, ix[t * 3 + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
@@ -29,15 +38,13 @@ function vorm([, nv, groepen], d, o) {
   const bb = new THREE.Box3().setFromArray(p); return { delen, bb };
 }
 
-const haal = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); };
-async function bundel(j) { const d = await pakUit(j.blok), kop = new Map(); let o = 0; for (const v of j.vormen) { kop.set(v[0], [v, o]); o += v[1] * 3 + v[2].reduce((s, g) => s + g[1], 0) * 3; } return { kop, d }; }
 const BLOK = 48; // zoveel vormen per gedeeld bestand, zie tools/build_echt.py
 export async function laadEcht(num, W) {
-  const j = await haal(`data/echt/${num}.json`), eigen = await bundel(j), uit = [], hoek = new THREE.Vector3(); W.echt ??= new Map();
+  const j = await lees(`data/echt/${num}.bin`), uit = [], hoek = new THREE.Vector3(); W.echt ??= new Map();
   const nodig = [...new Set(j.set.filter(s => s[0] >= 0).map(s => Math.floor(s[0] / BLOK)))]; let i = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => { while (i < nodig.length) { const n = nodig[i++]; if (!bundels.has(n)) bundels.set(n, haal(`data/vorm/${n}.json`).then(bundel).catch(e => { bundels.delete(n); throw e; })); bundels.set(n, await bundels.get(n)); } }));
+  await Promise.all(Array.from({ length: 6 }, async () => { while (i < nodig.length) { const n = nodig[i++]; if (!bundels.has(n)) bundels.set(n, lees(`data/vorm/${n}.bin`).catch(e => { bundels.delete(n); throw e; })); bundels.set(n, await bundels.get(n)); } }));
   for (const [v0, k, tx, ty, tz, ...m] of j.set) {
-    const v = v0 < 0 ? num + ':' + -v0 : v0; if (!W.echt.has(v)) { const { kop, d } = v0 < 0 ? eigen : bundels.get(Math.floor(v0 / BLOK)), [h, o] = kop.get(v0); W.echt.set(v, vorm(h, d, o)); }
+    const v = v0 < 0 ? num + ':' + -v0 : v0; if (!W.echt.has(v)) { W.echt.set(v, vorm((v0 < 0 ? j : bundels.get(Math.floor(v0 / BLOK))).vormen.get(v0))); }
     const M = new THREE.Matrix4().set(...[0, 1, 2].flatMap(i => [...[0, 1, 2].map(j => m[i * 3 + j] * F[i] * F[j]), [tx, ty, tz][i] * F[i] / 20]), 0, 0, 0, 1), { bb } = W.echt.get(v), b = new THREE.Box3();
     for (let i = 0; i < 8; i++) b.expandByPoint(hoek.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(M)); uit.push({ v, k, M, b });
   }

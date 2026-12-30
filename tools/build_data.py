@@ -4,7 +4,7 @@
 Gebruik:  python3 tools/build_data.py rb.db data
 Alleen de standaardbibliotheek van Python is nodig.
 """
-import collections, json, os, re, sqlite3, sys
+import collections, gzip, json, os, re, sqlite3, sys
 
 SHARDS = 16
 DIM = re.compile(r'(?<![\d/.])(\d+)\s*x\s*(\d+)(?:\s*x\s*(\d+\s+\d/\d|\d/\d|\d+)(?![\d.]))?')
@@ -247,8 +247,8 @@ def main(db, out):
     with open(f'{out}/sets.json', 'w', encoding='utf-8') as f:
         f.write('[\n' + ',\n'.join(map(dump, rows)) + '\n]\n')
     for i in range(SHARDS):
-        with open(f'{out}/dozen/{i:02d}.json', 'w', encoding='utf-8') as f:
-            f.write('{\n' + ',\n'.join(f'{dump(k)}:{dump(v)}' for k, v in shards[i].items()) + '\n}\n')
+        with open(f'{out}/dozen/{i:02d}.bin', 'wb') as f:
+            f.write(gzip.compress(('{\n' + ',\n'.join(f'{dump(k)}:{dump(v)}' for k, v in shards[i].items()) + '\n}\n').encode(), 9, mtime=0))
     meta = {'shards': SHARDS, 'themas': [themes[t][0] for t in roots],
             'kleuren': [[colors[k][0], colors[k][1], colors[k][2]] for k in color_ids],
             'categorieen': [cats[k] for k in cat_ids], 'vormen': shapes}

@@ -1,6 +1,6 @@
 // Bewaart Brick-game op het apparaat, zodat het ook zonder internet werkt.
-// KERN: het spel zelf. DATA: onderdelenlijsten (de maandelijkse update zet hier de datum). SETS: 3D-sets; verhoog het nummer na tools/build_echt.py.
-const KERN = 'brick-kern-1', DATA = 'brick-data-2026-12-29', SETS = 'brick-sets-1', FOTO = 'brick-foto-1', FOTOS = 40;
+// KERN: het spel zelf. DATA: onderdelenlijsten (de maandelijkse update zet hier de datum). SETS: 3D-sets; verhoog het nummer na tools/pak_echt.py.
+const KERN = 'brick-kern-2', DATA = 'brick-data-2026-12-29', SETS = 'brick-sets-2', FOTO = 'brick-foto-1', FOTOS = 40;
 const BESTANDEN = ['./', 'stijl.css', 'manifest.webmanifest', 'icoon.png', 'vendor/three.module.min.js', 'vendor/OrbitControls.js', 'vendor/fonts/fredoka-500.woff2', 'vendor/fonts/fredoka-700.woff2', 'vendor/fonts/lilita.woff2',
   ...['spel', 'wereld', 'vormen', 'decor', 'echt', 'namaak', 'modellen', 'modellen2', 'bord', 'onderdelen', 'zakjes', 'offline'].map(n => `js/${n}.js`),
   'data/meta.json', 'data/sets.json', 'data/lijk.json', 'data/echt/index.json', 'data/offline.json'];

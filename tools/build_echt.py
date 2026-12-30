@@ -4,6 +4,7 @@
 Gebruik: python3 tools/build_echt.py <map omr> data rb.db <ldraw-map> [<tweede ldraw-map>]
 <map omr> bevat omr.json ([nummer, naam, aantal, id, [[model-id, bestandsnaam], ...]]) en mpd/<model-id>.mpd,
 opgehaald van https://library.ldraw.org/omr (Official Model Repository, CC BY, met de namen van de makers).
+Draai daarna tools/pak_echt.py om de bestanden klein te maken.
 """
 import base64, collections, functools, gzip, json, math, multiprocessing, os, re, shutil, sqlite3, struct, sys
 
@@ -374,8 +375,6 @@ def main(omr, uitmap, db, *paden):
         with open(f'{uitmap}/echt/{num}.json', 'w') as f:
             tot[1] += f.write(dump({**bundel([(i, s) for s, i in eigen.items()]), 'set': [[nr.get(s, eigen.get(s)), k] + [r3(q) for q in m] for s, k, m in rij]}))
         index[num] = [len(rij), maker]
-    with open(f'{uitmap}/offline.json', 'w') as f:  # verhoog daarna ook brick-sets-<nummer> in sw.js
-        f.write(dump({'vorm': len(os.listdir(f'{uitmap}/vorm')), 'dozen': len(os.listdir(f'{uitmap}/dozen'))}))
     with open(f'{uitmap}/echt/index.json', 'w', encoding='utf-8') as f:
         f.write(dump(index))
     print(len(index), 'sets;', len(af), 'afgevallen;', len(vormen), 'vormen;', len(vaak), 'gedeeld; MB gedeeld/per set:', tot[0] // 10**6, tot[1] // 10**6)
