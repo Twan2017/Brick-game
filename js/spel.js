@@ -1,21 +1,29 @@
 // Brick-game: schermen, spelverloop, munten en opslaan.
-import { Wereld, POP } from './wereld.js?v=7';
-import { naam, GROEPEN } from './vormen.js?v=7';
-import { maakNa } from './namaak.js?v=7';
-import * as offline from './offline.js?v=7';
-import { Bord } from './bord.js?v=7';
-import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=7';
-import { laadEcht, vergeet, uitpak } from './echt.js?v=7';
-import { zakjes } from './zakjes.js?v=7';
-import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=7';
+import { Wereld, POP } from './wereld.js?v=8';
+import { naam, GROEPEN } from './vormen.js?v=8';
+import { maakNa } from './namaak.js?v=8';
+import * as offline from './offline.js?v=8';
+import { Bord } from './bord.js?v=8';
+import { KAMERS, kamer, ondergrond, doos3d, zakje3d, PLATEAUS, SPULLEN, spulletjes } from './decor.js?v=8';
+import { laadEcht, vergeet, uitpak } from './echt.js?v=8';
+import { zakjes } from './zakjes.js?v=8';
+import { onderdelen, deel, deelFoto, staal, gelukt, mislukt } from './onderdelen.js?v=8';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const getal = n => n.toLocaleString('nl-NL');
 const rust = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Alles van de speler staat in deze browser. Rijen steennummers worden kort opgeschreven: [0,1,2,3,7] wordt "0-3,7".
+const KAST = 'bouwdoos:', kort = l => { const u = []; for (let i = 0; i < l.length;) { let j = i; while (l[j + 1] === l[j] + 1) j++; u.push(j > i ? l[i] + '-' + l[j] : l[i]); i = j + 1; } return u.join(); };
+const lang = s => { const u = []; for (const d of s ? s.split(',') : []) { const [a, b = a] = d.split('-').map(Number); for (let i = a; i <= b; i++) u.push(i); } return u; };
+let volGemeld = false, vastGevraagd = false;
 const bewaar = {
-  lees(k) { try { return JSON.parse(localStorage.getItem('bouwdoos:' + k)); } catch { return null; } },
-  zet(k, v) { try { v === null ? localStorage.removeItem('bouwdoos:' + k) : localStorage.setItem('bouwdoos:' + k, JSON.stringify(v)); } catch { /* opslag uit of vol */ } },
+  lees(k) { try { const v = JSON.parse(localStorage.getItem(KAST + k)); if (typeof v?.klaar === 'string') v.klaar = lang(v.klaar); return v; } catch { return null; } },
+  zet(k, v) {
+    try { if (v === null) return localStorage.removeItem(KAST + k); localStorage.setItem(KAST + k, JSON.stringify(v.wijze === 'opdracht' ? { ...v, klaar: kort(v.klaar) } : v)); } catch (e) { console.warn(e); if (!volGemeld) { volGemeld = true; setTimeout(() => meld('Let op: je browser kan je voortgang niet bewaren. De opslag is vol of staat uit.', 6000), 800); } }
+  },
+  // Vraagt de browser om de verzameling niet op te ruimen als er weinig ruimte is.
+  async vast() { if (vastGevraagd) return; vastGevraagd = true; try { if (!(await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* kan niet in deze browser */ } },
 };
 const haalOp = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); };
 
@@ -327,7 +335,7 @@ $('magneet').onclick = async () => {
 $('auto').onclick = () => { zetAuto(!st.auto); autoLus(); };
 function klaar() {
   zetAuto(false); const s = st, extra = Math.min(300, 25 + Math.round(s.stappen.length / 2)); tel(); W.toonDoel(null); bord.doel(null); if (s.soort === 'foto') bord.teken(true); $('lade').classList.add('dicht'); $('zoekt').hidden = true; st.dicht = true; beeld();
-  const af = (bewaar.lees('af') || []).filter(([n, q]) => n !== s.num); af.unshift([s.num, s.soort]); bewaar.zet('af', af.slice(0, 200)); if (!rust) { W.draai = 0.012; W.ctl.minAzimuthAngle = -Infinity; W.ctl.maxAzimuthAngle = Infinity; feest(); }
+  const af = (bewaar.lees('af') || []).filter(([n, q]) => n !== s.num); af.unshift([s.num, s.soort]); bewaar.zet('af', af); bewaar.vast(); if (!rust) { W.draai = 0.012; W.ctl.minAzimuthAngle = -Infinity; W.ctl.maxAzimuthAngle = Infinity; feest(); }
   [523, 659, 784, 1047].forEach((f, i) => toon(f, 0.16, 0.25, i * 0.12)); slaOp();
   setTimeout(() => { if (st !== s) return; verdien(extra, 20); const mist = s.soort === 'echt' ? (s.set[5] || 0) - s.stappen.length : 0; $('eindnaam').textContent = s.set[1] + ' is af'; $('eindtekst').textContent = `${getal(s.stappen.length)} ${s.stappen.length === 1 ? 'steen' : 'stenen'} geplaatst.${mist > 0 ? ` De andere ${getal(mist)} ontbreken in het 3D-model.` : ''}${s.soort !== 'echt' ? '' : !s.na ? ` 3D-model: ${echtIx[s.num][1]}, LDraw OMR.` : ` Nagemaakt: dit lijkt op de set, maar zo bouw je de echte niet.${echtIx[bronVan(s.num)] ? ` Gemaakt van het model van ${op.get(bronVan(s.num))[1]} door ${echtIx[bronVan(s.num)][1]}, LDraw OMR, aangepast.` : ''}`}`; $('beloning').innerHTML = `<i class="m"></i> +${extra}`; $('eind').hidden = false; }, rust ? 100 : 1700);
 }
@@ -337,6 +345,22 @@ $('eind').onclick = e => { const a = e.target.dataset.e; if (!a) return; $('eind
 
 
 $('planfoto').onerror = () => { if (st?.soort === 'echt' && !$('planfoto').src.startsWith('data:')) $('planfoto').src = modelFoto(st.num); else $('planfoto').hidden = true; };
+$('kopie').onclick = () => {
+  if (st) slaOp(); const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(KAST)) d[k.slice(KAST.length)] = JSON.parse(localStorage.getItem(k)); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ spel: 'Brick-game', gegevens: d })], { type: 'application/json' })); a.download = `Brick-game verzameling ${new Date().toLocaleDateString('sv')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); meld('Je reservekopie staat bij je downloads.', 3500);
+};
+$('terug').onclick = () => $('bestand').click();
+// Voegt een reservekopie toe aan wat er al is: niets raakt kwijt, en van elke set blijft het bouwwerk met de meeste stenen.
+$('bestand').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; let d; try { const j = JSON.parse(await f.text()); if (j.spel !== 'Brick-game') throw 0; d = j.gegevens; } catch { return meld('Dit is geen reservekopie van Brick-game.', 3500); }
+  const goed = n => typeof n === 'string' && op.has(n), af = bewaar.lees('af') || [], lijst = bewaar.lees('lijst') || [];
+  for (const a of Array.isArray(d.af) ? d.af : []) if (goed(a?.[0]) && !af.some(b => b[0] === a[0])) af.push([a[0], String(a[1])]); bewaar.zet('af', af);
+  for (const [k, v] of Object.entries(d)) { const n = k.slice(2);
+    if (k.startsWith('b:') && goed(n) && v?.wijze === 'opdracht') { const w = { ...v, klaar: (typeof v.klaar === 'string' ? lang(v.klaar.slice(0, 2e5)) : v.klaar || []).filter(Number.isInteger).slice(0, 20000) }; if (w.klaar.length > (bewaar.lees(k)?.klaar?.length || 0)) { bewaar.zet(k, w); if (!lijst.includes(n)) lijst.push(n); } }
+    else if (/^[bv]:/.test(k) && (goed(n) || n === 'vrij') && !bewaar.lees(k)) bewaar.zet(k, v); }
+  bewaar.zet('lijst', lijst); if (d.buit?.xp > buit.xp) { const { munt, xp, spul, uit } = d.buit; bewaar.zet('buit', { ...buit, ...d.buit, munt: +munt || 0, xp: +xp || 0, spul: Array.isArray(spul) ? spul : [], uit: Array.isArray(uit) ? uit : [] }); }
+  meld('Je verzameling is teruggezet.', 2000); setTimeout(() => location.reload(), 1200);
+};
 $('wis').onclick = () => venster('<h2>Verzameling resetten?</h2><p>Dit kun je niet terugdraaien. Je munten, je level en alles uit de winkel houd je.</p><div class="rij"><button class="knop oranje klein" data-m="wisaf">Alleen sets die af zijn</button><button class="knop oranje klein" data-m="wisalles">Ook sets die nog niet af zijn</button></div><div class="rij"><button class="knop groen klein" data-m="dicht">Niets wissen</button></div>');
 $('plan').onclick = () => venster(`<img class="grootfoto" alt="${esc(st.set[1])}" src="${$('planfoto').src.startsWith('data:') ? $('planfoto').src : fotoUrl(st.set)}"><div class="rij"><button class="knop groen klein" data-m="dicht">Verder bouwen</button></div>`);
 
@@ -394,7 +418,7 @@ $('bak').onclick = e => { const b = e.target.closest('button'); if (b) { st.kies
 // ---------- Opslaan ----------
 function slaOp() {
   if (!st) return;
-  if (st.wijze === 'opdracht') { const af = st.klaar.size === st.stappen.length; bewaar.zet('b:' + st.num, st.pad.length && !af ? { wijze: 'opdracht', soort: st.soort, klaar: st.pad } : { wijze: 'opdracht', soort: st.soort, klaar: [] }); nu.klaar = af ? [] : [...st.pad]; const l = (bewaar.lees('lijst') || []).filter(n => n !== st.num); if (st.pad.length && !af) l.unshift(st.num); bewaar.zet('lijst', l.slice(0, 40)); } else { const s = [...W.stenen.values()].map(s => [s.v, s.k, s.r, s.x, s.y, s.z]); bewaar.zet('v:' + st.num, s.length ? { stenen: s } : null); }
+  if (st.wijze === 'opdracht') { const af = st.klaar.size === st.stappen.length; bewaar.zet('b:' + st.num, st.pad.length && !af ? { wijze: 'opdracht', soort: st.soort, klaar: st.pad } : { wijze: 'opdracht', soort: st.soort, klaar: [] }); nu.klaar = af ? [] : [...st.pad]; const l = (bewaar.lees('lijst') || []).filter(n => n !== st.num); if (st.pad.length && !af) l.unshift(st.num); bewaar.zet('lijst', l); } else { const s = [...W.stenen.values()].map(s => [s.v, s.k, s.r, s.x, s.y, s.z]); bewaar.zet('v:' + st.num, s.length ? { stenen: s } : null); }
 }
 addEventListener('pagehide', slaOp); addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); }); setInterval(() => { if (st?.wijze === 'opdracht') slaOp(); }, 4000);
 

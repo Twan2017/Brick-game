@@ -101,3 +101,5 @@ dialog .rij{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #venster .rij .knop[data-m^=wis],#wisvak #wis{white-space:nowrap;width:auto;max-width:none;min-width:max-content;flex:none}#venster .rij:has([data-m^=wis])~.rij .knop{white-space:nowrap;width:auto;max-width:none;min-width:max-content}#wisvak{background:none;box-shadow:none;border:0;padding:0;text-align:center}.rij:has([data-m^=wis]){flex-wrap:wrap}
+
+.kopievak{background:none!important;box-shadow:none;border:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#s-verz .kopievak .knop{white-space:nowrap;width:auto;max-width:none}

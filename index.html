@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#3fc1ad">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icoon.png"><link rel="apple-touch-icon" href="icoon.png">
-<link rel="stylesheet" href="stijl.css?v=7">
+<link rel="stylesheet" href="stijl.css?v=8">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","orbit":"./vendor/OrbitControls.js"}}</script>
 </head>
 <body class="laadt">
@@ -42,7 +42,7 @@
   <div class="rek" id="rek"></div>
   <p class="voet">Setgegevens: <a href="https://rebrickable.com/downloads/">Rebrickable</a>, via <a href="https://github.com/ojuuji/rb.db">rb.db</a>. LEGO® is een merk van de LEGO Groep, die dit spel niet sponsort, goedkeurt of ondersteunt. Foto’s van sets en onderdelen: Rebrickable. Bij ‘Nagemaakt’ lijkt het bouwwerk op de set, maar zo bouw je de echte niet. De 3D-modellen komen uit de <a href="https://library.ldraw.org/omr">LDraw Official Model Repository</a> (CC BY, met dank aan de makers).</p>
 </section>
-<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste set af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div><p id="wisvak"><button class="knop oranje klein" id="wis">Verzameling resetten</button></p></section>
+<section class="scherm vol" id="s-verz" hidden><h2>Mijn verzameling</h2><p id="verzleeg">Nog leeg. Bouw je eerste set af, dan komt hij hier te staan.</p><div class="rek" id="af"></div><div id="mijnvak"><h2>Nog niet af</h2><div class="rek" id="mijn"></div></div><p>Je verzameling, munten en voortgang worden vanzelf in deze browser bewaard, ook als je het spel sluit. Speel je op nog een apparaat of wil je zeker zijn? Maak dan een reservekopie.</p><p class="kopievak"><button class="knop blauw klein" id="kopie">Reservekopie maken</button><button class="knop blauw klein" id="terug">Kopie terugzetten</button><input type="file" id="bestand" accept=".json,application/json" hidden></p><p id="wisvak"><button class="knop oranje klein" id="wis">Verzameling resetten</button></p></section>
 <section class="scherm vol" id="s-kamer" hidden><h2>Winkel</h2><p>Munten verdien je met bouwen. Je betaalt hier nooit met echt geld.</p><div id="winkel"></div></section>
 
 <nav class="tabs" id="tabs"><button data-s="verz"><i></i>Verzameling</button><button data-s="thuis" class="aan"><i></i>Bouwen</button><button data-s="kast"><i></i>Alle sets</button><button data-s="kamer"><i></i>Winkel</button></nav>
@@ -63,6 +63,6 @@
 <div id="melding" role="status" hidden></div>
 <dialog id="venster"></dialog>
 <div id="laden"><h1>Brick-game</h1><div class="meter"><i></i></div><p>Dozen klaarzetten…</p></div>
-<script type="module" src="js/spel.js?v=7"></script>
+<script type="module" src="js/spel.js?v=8"></script>
 </body>
 </html>

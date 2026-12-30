@@ -1,7 +1,7 @@
 // De 3D-bouwtafel: tekenen, neerzetten, weghalen en aanwijzen.
 import * as THREE from 'three';
 import { OrbitControls } from 'orbit';
-import { PH, maat, vakjes, model, popDelen, radDelen, POP } from './vormen.js?v=7';
+import { PH, maat, vakjes, model, popDelen, radDelen, POP } from './vormen.js?v=8';
 
 export const HALF = 24; // de tafel is 48 x 48 noppen
 const sleutel = (x, y, z) => x + 512 + (z + 512) * 1024 + y * 1048576;

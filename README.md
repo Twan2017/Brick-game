@@ -44,7 +44,7 @@ Het spel werkt na één keer openen ook zonder internet, met de sets die je hebt
 
 ## Code aanpassen
 
-Verhoog na een wijziging het versienummer `?v=7` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
+Verhoog na een wijziging het versienummer `?v=8` overal in `index.html` en `js/`. Anders blijven browsers soms nog even de oude bestanden gebruiken.
 
 ## Bronnen
 
